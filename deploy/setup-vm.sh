@@ -89,6 +89,14 @@ cd "${APP_DIR}"
 # 5. Install Key Vault secret loader, TLS check, Nginx reverse proxy, and systemd services.
 install -m 0750 "${APP_DIR}/deploy/fetch-kv-secrets.sh" "${BIN_DIR}/fetch-kv-secrets.sh"
 install -m 0755 "${APP_DIR}/deploy/check-tls-expiry.sh" /etc/cron.daily/check-tls-expiry
+
+# Optional Tailscale VPN setup (NET-3): keep Azure DNS intact (--accept-dns=false).
+if ! command -v tailscale >/dev/null 2>&1; then
+    curl -fsSL https://tailscale.com/install.sh | sh
+fi
+printf "net.ipv4.ip_forward = 1\nnet.ipv6.conf.all.forwarding = 1\n" > /etc/sysctl.d/99-tailscale.conf
+sysctl -p /etc/sysctl.d/99-tailscale.conf >/dev/null 2>&1 || true
+systemctl enable --now tailscaled >/dev/null 2>&1 || true
 install -m 0644 "${APP_DIR}/deploy/systemd/resume-matcher-eval.service" /etc/systemd/system/resume-matcher-eval.service
 install -m 0644 "${APP_DIR}/deploy/systemd/resume-matcher-web.service" /etc/systemd/system/resume-matcher-web.service
 install -m 0644 "${APP_DIR}/deploy/systemd/resume-matcher-worker.service" /etc/systemd/system/resume-matcher-worker.service
@@ -109,6 +117,14 @@ nginx -t
 
 # 6. Fetch secrets to tmpfs and optionally run Postgres migrations.
 "${BIN_DIR}/fetch-kv-secrets.sh"
+
+if grep -q '^TAILSCALE_AUTH_KEY=' /run/resume-matcher/app.env; then
+    TS_STATE="$(tailscale status --json 2>/dev/null | jq -r '.BackendState // ""' || true)"
+    if [[ "${TS_STATE}" != "Running" ]]; then
+        TS_KEY="$(grep '^TAILSCALE_AUTH_KEY=' /run/resume-matcher/app.env | cut -d= -f2-)"
+        tailscale up --auth-key="${TS_KEY}" --ssh --advertise-routes=10.0.0.0/16,10.1.0.0/16 --accept-dns=false || true
+    fi
+fi
 
 if [[ "${RUN_MIGRATIONS}" == "true" ]]; then
     set -a

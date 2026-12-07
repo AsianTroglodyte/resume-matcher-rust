@@ -31,7 +31,7 @@ Release tag: **`v1.0.0`**
   - `vnet-rm-prod-db-centralus` (`10.1.0.0/16`): `snet-db` (`nsg-rm-db-prod`).
   - Every NSG ends with priority `4096` `DenyAll*Inbound` (`*` → `*`).
 - **`NET-3` No Public Management Ports:**
-  - VMs have private IPs only (`10.0.2.5`, `10.0.2.4`); public TCP probe on `20.102.79.254:22` timed out / blocked; management SSH goes via Azure Bastion Developer (`bas-rm-prod-eus`).
+  - VMs have private IPs only (`10.0.2.5`, `10.0.2.4`); public TCP probe on `20.102.79.254:22` timed out / blocked; management paths use Azure Bastion Developer (`bas-rm-prod-eus`), Azure VM Agent (`az vm run-command`), and Tailscale WireGuard VPN (`--ssh`, `--advertise-routes=10.0.0.0/16,10.1.0.0/16`, `--accept-dns=false`, optional `tailscale-auth-key` in Key Vault).
 - **`NET-5` Custom & Private DNS:**
   - Public endpoint resolves at `resumematcher-sau-eus.eastus.cloudapp.azure.com` (plus Azure DNS zone `resumematcher.internal`).
   - PostgreSQL (`psql-rm-prod-cus-01.postgres.database.azure.com`) resolves privately through `pdz-rm-pg-prod.postgres.database.azure.com` linked to both `vnet-rm-prod-eus` and `vnet-rm-prod-db-centralus`.

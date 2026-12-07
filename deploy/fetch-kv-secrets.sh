@@ -34,6 +34,7 @@ get_secret() {
 APP_KEY="$(get_secret app-key)"
 DATABASE_URL="$(get_secret db-url)"
 OPENAI_API_KEY="$(get_secret openai-api-key || true)"
+TAILSCALE_AUTH_KEY="$(get_secret tailscale-auth-key 2>/dev/null || true)"
 
 mkdir -p "${RUNTIME_DIR}"
 umask 077
@@ -64,6 +65,10 @@ EOF
 
 if [[ -n "${OPENAI_API_KEY}" && "${OPENAI_API_KEY}" != "PLACEHOLDER_SET_IN_KEY_VAULT" ]]; then
     echo "OPENAI_API_KEY=${OPENAI_API_KEY}" >> "${RUNTIME_ENV}"
+fi
+
+if [[ -n "${TAILSCALE_AUTH_KEY}" ]]; then
+    echo "TAILSCALE_AUTH_KEY=${TAILSCALE_AUTH_KEY}" >> "${RUNTIME_ENV}"
 fi
 
 chmod 0600 "${RUNTIME_ENV}"
