@@ -79,7 +79,7 @@ var commonTags = {
 }
 
 var privateDnsZoneName = 'pdz-rm-pg-${environment}.postgres.database.azure.com'
-var publicUrl = 'http://${lbDnsLabel}.${location}.cloudapp.azure.com'
+var publicUrl = 'https://${lbDnsLabel}.${location}.cloudapp.azure.com'
 var dbFqdn = '${postgresServerName}.postgres.database.azure.com'
 var dbConnectionUrl = 'postgres://${postgresAdminUser}:${uriComponent(postgresAdminPassword)}@${dbFqdn}:5432/${postgresDbName}?sslmode=require'
 

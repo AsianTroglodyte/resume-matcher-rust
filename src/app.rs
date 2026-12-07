@@ -22,7 +22,7 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            middleware.web(|web| {
+            middleware.trust_proxies(["127.0.0.1", "::1"]).web(|web| {
                 web.append(share_view_data);
             });
         })
