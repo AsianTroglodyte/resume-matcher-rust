@@ -8,8 +8,11 @@
 @source not '../../target';
 
 @plugin "daisyui" {
-    themes: light --default, dark --prefersdark, lofi;
-};
+    themes:
+        light --default,
+        dark --prefersdark,
+        lofi;
+}
 
 :root {
     --page-scroll-gutter: stable;

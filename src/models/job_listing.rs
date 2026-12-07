@@ -1,12 +1,10 @@
 use laravel::auth::policy;
-use laravel::model::{
-    BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model,
-};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::{
-    Assignment, AssignmentAllowedJobListing, AssignmentAllowedJobListingPivot, JobListingSource,
-    Module, ModuleJobListingScope, User,
+    Assignment, AssignmentAllowedJobListing, AssignmentAllowedJobListingPivot, JobListingSource, Module,
+    ModuleJobListingScope, User,
 };
 
 #[model]
@@ -49,8 +47,7 @@ impl JobListingPolicy {
                     & Assignment::job_listing_source.ne(JobListingSource::External)
                     & Assignment::given_to_condition(user)
                     & (Assignment::module_job_listing_scope.eq(ModuleJobListingScope::All)
-                        | (Assignment::module_job_listing_scope
-                            .eq(ModuleJobListingScope::Selected)
+                        | (Assignment::module_job_listing_scope.eq(ModuleJobListingScope::Selected)
                             & Assignment::id.is_in(allowed_assignment_ids))),
             )
             .exists()
@@ -120,11 +117,7 @@ impl JobListingClaimFactory {
     pub fn on(self, assignment: &Assignment, listing: &JobListing) -> Self {
         let assignment_id = assignment.id;
         let listing_id = listing.id;
-        self.state(move |claim, _| {
-            claim
-                .assignment_id(assignment_id)
-                .job_listing_id(listing_id)
-        })
+        self.state(move |claim, _| claim.assignment_id(assignment_id).job_listing_id(listing_id))
     }
 
     pub fn by(self, user: &User) -> Self {

@@ -98,7 +98,11 @@ async fn evaluate_job_handles_failed_response(app: Application) -> laravel::Resu
     );
     assert_eq!(updated.resume_text.as_deref(), Some("partial text"));
     assert_eq!(
-        updated.evaluation_data.as_ref().and_then(|v| v.get("resume_text")).and_then(|v| v.as_str()),
+        updated
+            .evaluation_data
+            .as_ref()
+            .and_then(|v| v.get("resume_text"))
+            .and_then(|v| v.as_str()),
         Some("partial text")
     );
     Ok(())

@@ -1,6 +1,6 @@
 use app::models::{
-    AssigneeScope, Assignment, AssignmentPolicy, JobListing, JobListingPolicy, Module,
-    ModuleGroup, ModuleMembership, ModuleMembershipStatus, RoleInModule, User,
+    AssigneeScope, Assignment, AssignmentPolicy, JobListing, JobListingPolicy, Module, ModuleGroup, ModuleMembership,
+    ModuleMembershipStatus, RoleInModule, User,
 };
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -23,9 +23,7 @@ async fn add_member(
 }
 
 #[laravel::test]
-async fn group_scoped_assignments_are_only_given_to_students_in_that_group(
-    _app: Application,
-) -> laravel::Result<()> {
+async fn group_scoped_assignments_are_only_given_to_students_in_that_group(_app: Application) -> laravel::Result<()> {
     let instructor = User::factory().create().await?;
     let students = User::factory().count(3).create().await?;
     let (it_student, cs_student, ungrouped) = (&students[0], &students[1], &students[2]);
@@ -53,7 +51,10 @@ async fn group_scoped_assignments_are_only_given_to_students_in_that_group(
     assert!(ungrouped.can(AssignmentPolicy::view, &module_wide).await?);
     assert!(cs_student.can(AssignmentPolicy::view, &module_wide).await?);
 
-    update!(it_membership { module_group_id: Some(cs.id) }).await?;
+    update!(it_membership {
+        module_group_id: Some(cs.id)
+    })
+    .await?;
     assert!(!it_student.can(AssignmentPolicy::view, &it_assignment).await?);
     Ok(())
 }
@@ -120,9 +121,7 @@ async fn instructors_can_create_a_group_scoped_assignment_ignoring_selected_assi
 }
 
 #[laravel::test]
-async fn group_scope_requires_a_group_from_the_same_module(
-    app: Application,
-) -> laravel::Result<()> {
+async fn group_scope_requires_a_group_from_the_same_module(app: Application) -> laravel::Result<()> {
     let instructor = User::factory().create().await?;
     let module = Module::factory().created_by(&instructor).create().await?;
     add_member(&module, &instructor, RoleInModule::Instructor, None).await?;
@@ -164,9 +163,7 @@ async fn group_scope_requires_a_group_from_the_same_module(
 }
 
 #[laravel::test]
-async fn retargeting_an_assignment_to_everyone_clears_its_group(
-    app: Application,
-) -> laravel::Result<()> {
+async fn retargeting_an_assignment_to_everyone_clears_its_group(app: Application) -> laravel::Result<()> {
     let instructor = User::factory().create().await?;
     let module = Module::factory().created_by(&instructor).create().await?;
     add_member(&module, &instructor, RoleInModule::Instructor, None).await?;
@@ -177,22 +174,19 @@ async fn retargeting_an_assignment_to_everyone_clears_its_group(
     })
     .await?;
 
-    app.patch(format!(
-        "/dashboard/modules/{}/assignment/{}",
-        module.id, assignment.id
-    ))
-    .acting_as(&instructor)
-    .json(json!({
-        "title": "Mock interview",
-        "due_date_enabled": false,
-        "job_listing_source": "external",
-        "module_job_listing_scope": "all",
-        "assignee_scope": "everyone",
-        "module_group_id": group.id,
-        "allow_resubmission": false,
-    }))
-    .await
-    .assert_redirect();
+    app.patch(format!("/dashboard/modules/{}/assignment/{}", module.id, assignment.id))
+        .acting_as(&instructor)
+        .json(json!({
+            "title": "Mock interview",
+            "due_date_enabled": false,
+            "job_listing_source": "external",
+            "module_job_listing_scope": "all",
+            "assignee_scope": "everyone",
+            "module_group_id": group.id,
+            "allow_resubmission": false,
+        }))
+        .await
+        .assert_redirect();
 
     let updated = Assignment::find_or_fail(assignment.id).await?;
     assert_eq!(updated.assignee_scope, AssigneeScope::Everyone);

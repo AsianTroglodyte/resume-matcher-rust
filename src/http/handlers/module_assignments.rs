@@ -1,9 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::support::delete_resume;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::time::{Timestamp, civil};
 use laravel::validation::invalid;
 use laravel::view::View;
@@ -11,10 +11,9 @@ use serde::Serialize;
 
 use crate::http::handlers::modules;
 use crate::models::{
-    AssigneeScope, Assignment, AssignmentAllowedJobListing, AssignmentAssignee, AssignmentPolicy,
-    Evaluation, JobListing, JobListingClaim, JobListingSource, Module, ModuleGroup,
-    ModuleJobListingScope, ModuleMembership, ModuleMembershipStatus, RoleInModule, Submission,
-    User,
+    AssigneeScope, Assignment, AssignmentAllowedJobListing, AssignmentAssignee, AssignmentPolicy, Evaluation,
+    JobListing, JobListingClaim, JobListingSource, Module, ModuleGroup, ModuleJobListingScope, ModuleMembership,
+    ModuleMembershipStatus, RoleInModule, Submission, User,
 };
 use crate::support::release_inaccessible_claims;
 
@@ -50,10 +49,7 @@ pub struct AssignmentInput {
     pub assignee_ids: Vec<i64>,
 }
 
-pub async fn create_form(
-    Authenticated(user): Authenticated<User>,
-    module: Module,
-) -> laravel::Result<View> {
+pub async fn create_form(Authenticated(user): Authenticated<User>, module: Module) -> laravel::Result<View> {
     user.authorize(AssignmentPolicy::create, &module).await?;
 
     let job_listings = JobListing::query()
@@ -335,11 +331,8 @@ pub async fn destroy(
             .filter(Evaluation::submission_id.is_in(submission_ids))
             .pluck(Evaluation::resume_file_path)
             .await?;
-        let disk = storage::disk("local")?;
         for path in resume_paths {
-            if !path.is_empty() {
-                disk.delete(&path).await?;
-            }
+            delete_resume(&path).await?;
         }
     }
 
@@ -378,10 +371,7 @@ async fn submission_rows_for(assignment: &Assignment) -> laravel::Result<Vec<Sub
 
     let roster_ids: Vec<i64> = roster.iter().map(|u| u.id).collect();
     let claims = JobListingClaim::query()
-        .filter(
-            JobListingClaim::assignment_id.eq(assignment.id)
-                & JobListingClaim::user_id.is_in(roster_ids.clone()),
-        )
+        .filter(JobListingClaim::assignment_id.eq(assignment.id) & JobListingClaim::user_id.is_in(roster_ids.clone()))
         .with(JobListingClaim::job_listing)
         .get()
         .await?;
@@ -392,9 +382,7 @@ async fn submission_rows_for(assignment: &Assignment) -> laravel::Result<Vec<Sub
     }
 
     let submissions = Submission::query()
-        .filter(
-            Submission::assignment_id.eq(assignment.id) & Submission::user_id.is_in(roster_ids),
-        )
+        .filter(Submission::assignment_id.eq(assignment.id) & Submission::user_id.is_in(roster_ids))
         .with(Submission::evaluation)
         .get()
         .await?;
@@ -420,10 +408,7 @@ async fn submission_rows_for(assignment: &Assignment) -> laravel::Result<Vec<Sub
         .collect())
 }
 
-async fn validate_assignment_relations(
-    module: &Module,
-    form: &AssignmentInput,
-) -> laravel::Result<()> {
+async fn validate_assignment_relations(module: &Module, form: &AssignmentInput) -> laravel::Result<()> {
     if form.assignee_scope == AssigneeScope::Group {
         let Some(group_id) = form.module_group_id else {
             invalid!(module_group_id => "Select a group for this assignment.");
@@ -437,18 +422,13 @@ async fn validate_assignment_relations(
         }
     }
 
-    if form.module_job_listing_scope == Some(ModuleJobListingScope::Selected)
-        && form.job_listing_ids.is_empty()
-    {
+    if form.module_job_listing_scope == Some(ModuleJobListingScope::Selected) && form.job_listing_ids.is_empty() {
         invalid!(job_listing_ids => "Select at least one job listing.");
     }
 
     if !form.job_listing_ids.is_empty() {
         let valid_count = JobListing::query()
-            .filter(
-                JobListing::module_id.eq(module.id)
-                    & JobListing::id.is_in(form.job_listing_ids.clone()),
-            )
+            .filter(JobListing::module_id.eq(module.id) & JobListing::id.is_in(form.job_listing_ids.clone()))
             .count()
             .await?;
         let unique_count = form.job_listing_ids.iter().collect::<HashSet<_>>().len() as u64;
@@ -505,10 +485,7 @@ async fn sync_allowed_job_listings(
         if !seen.insert(job_listing_id) {
             continue;
         }
-        let capacity = capacities
-            .get(&job_listing_id.to_string())
-            .copied()
-            .flatten();
+        let capacity = capacities.get(&job_listing_id.to_string()).copied().flatten();
         create!(AssignmentAllowedJobListing {
             assignment_id,
             job_listing_id,
@@ -531,20 +508,13 @@ async fn sync_assignees(assignment_id: i64, assignee_ids: &[i64]) -> laravel::Re
         if !seen.insert(user_id) {
             continue;
         }
-        create!(AssignmentAssignee {
-            assignment_id,
-            user_id,
-        })
-        .await?;
+        create!(AssignmentAssignee { assignment_id, user_id }).await?;
     }
 
     Ok(())
 }
 
-fn parse_optional_due_date(
-    enabled: bool,
-    raw: Option<&str>,
-) -> laravel::Result<Option<Timestamp>> {
+fn parse_optional_due_date(enabled: bool, raw: Option<&str>) -> laravel::Result<Option<Timestamp>> {
     if !enabled {
         return Ok(None);
     }

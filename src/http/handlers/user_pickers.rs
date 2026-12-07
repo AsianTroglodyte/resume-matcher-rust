@@ -6,9 +6,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::module_members::CandidateSearchQuery;
 use crate::models::{Module, ModulePolicy, User};
-use crate::support::{
-    CandidateUser, module_student_candidates, normalize_unique_emails, parse_email_list,
-};
+use crate::support::{CandidateUser, module_student_candidates, normalize_unique_emails, parse_email_list};
 
 #[laravel::input]
 #[validate(authenticated)]

@@ -7,8 +7,8 @@ use laravel::validation::invalid;
 use laravel::view::View;
 
 use crate::models::{
-    Assignment, AssignmentPolicy, JobListing, JobListingPolicy, Module, ModuleMembership,
-    ModuleMembershipStatus, ModulePolicy, ModuleStatus, RoleInModule, User,
+    Assignment, AssignmentPolicy, JobListing, JobListingPolicy, Module, ModuleMembership, ModuleMembershipStatus,
+    ModulePolicy, ModuleStatus, RoleInModule, User,
 };
 
 #[laravel::input]
@@ -29,10 +29,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         Module::query().order_by(Module::name).get().await?
     } else {
         let member_module_ids = ModuleMembership::query()
-            .filter(
-                ModuleMembership::user_id.eq(user.id)
-                    & ModuleMembership::status.eq(ModuleMembershipStatus::Active),
-            )
+            .filter(ModuleMembership::user_id.eq(user.id) & ModuleMembership::status.eq(ModuleMembershipStatus::Active))
             .select_column(ModuleMembership::module_id);
 
         Module::query()
@@ -112,10 +109,7 @@ pub async fn store(
     Ok(redirect!(show, &module))
 }
 
-pub async fn show(
-    Authenticated(user): Authenticated<User>,
-    module: Module,
-) -> laravel::Result<View> {
+pub async fn show(Authenticated(user): Authenticated<User>, module: Module) -> laravel::Result<View> {
     user.authorize(ModulePolicy::view, &module).await?;
 
     let all_listings = JobListing::query()
@@ -156,10 +150,7 @@ pub async fn show(
     ))
 }
 
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    module: Module,
-) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, module: Module) -> laravel::Result<Redirect> {
     user.authorize(ModulePolicy::delete, ()).await?;
 
     module.delete().await?;

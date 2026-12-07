@@ -12,10 +12,7 @@ pub struct UpdateModuleSettingsInput {
     pub status: ModuleStatus,
 }
 
-pub async fn index(
-    Authenticated(user): Authenticated<User>,
-    mut module: Module,
-) -> laravel::Result<View> {
+pub async fn index(Authenticated(user): Authenticated<User>, mut module: Module) -> laravel::Result<View> {
     user.authorize(ModulePolicy::update, &module).await?;
 
     module.load(Module::creator).await?;

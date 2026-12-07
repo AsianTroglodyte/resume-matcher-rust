@@ -3,11 +3,11 @@ use std::path::Path;
 use laravel::http::client::{self, Attachment};
 use laravel::model::update;
 use laravel::queue::{Queueable, job};
-use laravel::storage;
 use serde_json::Value;
 
 use crate::config::services::EvalService;
 use crate::models::{Evaluation, EvaluationStatus};
+use crate::support::get_resume_bytes;
 
 #[derive(Queueable)]
 pub struct EvaluateJob {
@@ -20,9 +20,7 @@ pub struct EvaluateJob {
 impl EvaluateJob {
     pub async fn handle(self) -> laravel::Result<()> {
         let mut evaluation = Evaluation::find_or_fail(self.evaluation_id).await?;
-        let bytes = storage::disk("local")?
-            .get_with_limit(&self.resume_file_path, 32 * 1024 * 1024)
-            .await?;
+        let bytes = get_resume_bytes(&self.resume_file_path).await?;
 
         let filename = Path::new(&self.resume_file_path)
             .file_name()
@@ -70,9 +68,7 @@ impl EvaluateJob {
                 resume_file_path: self.resume_file_path,
                 resume_text: resume_text,
                 status: EvaluationStatus::Failed,
-                failure_reason: Some(
-                    "Evaluation Service was unable to process your request.".to_string(),
-                ),
+                failure_reason: Some("Evaluation Service was unable to process your request.".to_string(),),
                 evaluation_data: payload,
             })
             .await?;

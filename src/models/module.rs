@@ -1,12 +1,8 @@
 use laravel::auth::policy;
-use laravel::model::{
-    BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model,
-};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model};
 use laravel::time::Timestamp;
 
-use crate::models::{
-    Assignment, JobListing, ModuleGroup, ModuleMembershipStatus, ModuleStatus, RoleInModule, User,
-};
+use crate::models::{Assignment, JobListing, ModuleGroup, ModuleMembershipStatus, ModuleStatus, RoleInModule, User};
 
 #[join_row(table = "module_memberships")]
 pub struct ModuleMembershipPivot {

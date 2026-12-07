@@ -1,7 +1,6 @@
 use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::validation::invalid;
 use laravel::view::View;
 
@@ -9,9 +8,9 @@ use crate::actions::retry_evaluation;
 use crate::http::handlers::module_assignments;
 use crate::jobs::EvaluateJob;
 use crate::models::{
-    Assignment, AssignmentPolicy, Evaluation, EvaluationStatus, JobListing, Module, Submission,
-    SubmissionPolicy, User,
+    Assignment, AssignmentPolicy, Evaluation, EvaluationStatus, JobListing, Module, Submission, SubmissionPolicy, User,
 };
+use crate::support::{delete_resume, store_uploaded_resume};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -27,8 +26,7 @@ pub async fn store(
     assignment: Assignment,
     Valid(form): Valid<StoreSubmissionInput>,
 ) -> laravel::Result<Redirect> {
-    user.authorize(AssignmentPolicy::submit, &assignment)
-        .await?;
+    user.authorize(AssignmentPolicy::submit, &assignment).await?;
 
     if assignment.is_past_due() {
         invalid!(submission => "The due date for this assignment has passed.");
@@ -56,7 +54,7 @@ pub async fn store(
         .map(|jl| jl.description.clone())
         .or(form.job_description);
 
-    let resume_file_path = form.resume_file.store("resumes/tmp").await?;
+    let resume_file_path = store_uploaded_resume(&form.resume_file).await?;
 
     let submission = create!(Submission {
         user_id: user.id,
@@ -92,8 +90,7 @@ pub async fn destroy(
     module: Module,
     assignment: Assignment,
 ) -> laravel::Result<Redirect> {
-    user.authorize(AssignmentPolicy::submit, &assignment)
-        .await?;
+    user.authorize(AssignmentPolicy::submit, &assignment).await?;
 
     let Some(submission) = assignment.submission_for(&user).await? else {
         return Ok(redirect!(module_assignments::show, &module, &assignment));
@@ -104,11 +101,7 @@ pub async fn destroy(
         .first()
         .await?
     {
-        if !evaluation.resume_file_path.is_empty() {
-            storage::disk("local")?
-                .delete(&evaluation.resume_file_path)
-                .await?;
-        }
+        delete_resume(&evaluation.resume_file_path).await?;
         evaluation.delete().await?;
     }
 
@@ -126,10 +119,7 @@ pub async fn show(
     user.authorize(SubmissionPolicy::view, &submission).await?;
 
     submission
-        .load((
-            Submission::user,
-            Submission::evaluation.with(Evaluation::job_listing),
-        ))
+        .load((Submission::user, Submission::evaluation.with(Evaluation::job_listing)))
         .await?;
 
     let can_retry = submission.user_id == user.id;

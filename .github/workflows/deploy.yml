@@ -1,0 +1,159 @@
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - 'src/**'
+            - 'resources/**'
+            - 'database/**'
+            - 'config/**'
+            - 'eval-service/**'
+            - 'deploy/**'
+            - 'infra/**'
+            - 'Cargo.toml'
+            - 'Cargo.lock'
+            - 'package.json'
+            - 'package-lock.json'
+    workflow_dispatch:
+        inputs:
+            target:
+                description: Deploy staging then promote to production
+                required: true
+                default: all
+                type: choice
+                options:
+                    - all
+                    - staging-only
+
+permissions:
+    id-token: write
+    contents: read
+
+concurrency:
+    group: deploy-pipeline
+    cancel-in-progress: false
+
+jobs:
+    build_release:
+        name: Build Arm64 Release & Assets
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Build Frontend and Arm64 Binary
+              run: |
+                  curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+                  sudo apt-get install -y nodejs pkg-config libssl-dev
+                  npm ci && npm run build
+                  cargo build --release --locked
+                  tar czf /tmp/release.tar.gz \
+                    --exclude='database/*.sqlite*' \
+                    --exclude='eval-service/.venv' \
+                    --exclude='eval-service/__pycache__' \
+                    --exclude='eval-service/.env*' \
+                    src database resources public deploy eval-service \
+                    Cargo.toml Cargo.lock build.rs package.json package-lock.json vite.config.ts tsconfig.json \
+                    target/release/resume-matcher-rust
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: release-arm64
+                  path: /tmp/release.tar.gz
+                  retention-days: 7
+
+    deploy_staging:
+        name: Deploy Staging Environment (AUT-3)
+        needs: build_release
+        runs-on: ubuntu-latest
+        environment: staging
+        env:
+            AZURE_RG: ${{ vars.AZURE_STAGING_RG || 'rg-rm-stg-eus' }}
+            STORAGE_ACCOUNT: ${{ vars.AZURE_STAGING_STORAGE || 'strmresumesstg01' }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/download-artifact@v4
+              with:
+                  name: release-arm64
+                  path: /tmp
+
+            - name: Azure Login (OIDC)
+              uses: azure/login@v2
+              with:
+                  client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                  tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                  subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+            - name: Deploy Staging Infrastructure & Smoke Check
+              run: |
+                  az group create --name "${AZURE_RG}" --location eastus
+                  az deployment group create \
+                    --resource-group "${AZURE_RG}" \
+                    --template-file infra/main.bicep \
+                    --parameters infra/params/staging.bicepparam \
+                    --parameters appVersion="${GITHUB_SHA::7}"
+                  az storage blob upload \
+                    --auth-mode login \
+                    --account-name "${STORAGE_ACCOUNT}" \
+                    --container-name releases \
+                    --name "release-${GITHUB_SHA::7}.tar.gz" \
+                    --file /tmp/release.tar.gz \
+                    --overwrite
+
+    deploy_prod:
+        name: Rolling Promote to Production (AUT-3 / AUT-4 / AUT-6 / AUT-7)
+        needs: deploy_staging
+        if: github.event.inputs.target != 'staging-only'
+        runs-on: ubuntu-latest
+        environment: production
+        env:
+            AZURE_RG: ${{ vars.AZURE_RG || 'rg-rm-prod-eus' }}
+            STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT || 'strmresumesprod01' }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/download-artifact@v4
+              with:
+                  name: release-arm64
+                  path: /tmp
+
+            - name: Azure Login (OIDC)
+              uses: azure/login@v2
+              with:
+                  client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                  tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                  subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+            - name: Validate and Apply Production Bicep (AUT-1)
+              run: |
+                  az bicep build --file infra/main.bicep
+                  az deployment group create \
+                    --resource-group "${AZURE_RG}" \
+                    --template-file infra/main.bicep \
+                    --parameters infra/params/prod.bicepparam \
+                    --parameters appVersion="${GITHUB_SHA::7}"
+
+            - name: Upload Release Artifact to Private Blob Storage
+              run: |
+                  az storage blob upload \
+                    --auth-mode login \
+                    --account-name "${STORAGE_ACCOUNT}" \
+                    --container-name releases \
+                    --name "release-${GITHUB_SHA::7}.tar.gz" \
+                    --file /tmp/release.tar.gz \
+                    --overwrite
+
+            - name: Rolling Update VM 1 then VM 2 with Health Check & Rollback
+              run: |
+                  BLOB_URL="https://${STORAGE_ACCOUNT}.blob.core.windows.net/releases/release-${GITHUB_SHA::7}.tar.gz"
+                  for VM in vm-rm-prod-app-01 vm-rm-prod-app-02; do
+                    MIGRATE_FLAG=""
+                    if [ "$VM" = "vm-rm-prod-app-01" ]; then
+                      MIGRATE_FLAG="--migrate"
+                    fi
+                    B64_SCRIPT="$(base64 -w0 deploy/remote-rollout.sh)"
+                    az vm run-command invoke \
+                      --resource-group "${AZURE_RG}" \
+                      --name "$VM" \
+                      --command-id RunShellScript \
+                      --scripts "echo ${B64_SCRIPT} | base64 -d | bash -s '${BLOB_URL}' '${GITHUB_SHA::7}' '${MIGRATE_FLAG}'"
+                  done

@@ -7,9 +7,7 @@ use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn prunes_evaluations_beyond_five_and_deletes_their_files(
-    app: Application,
-) -> laravel::Result<()> {
+async fn prunes_evaluations_beyond_five_and_deletes_their_files(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let _queue = queue::fake();
 
@@ -23,7 +21,10 @@ async fn prunes_evaluations_beyond_five_and_deletes_their_files(
             .get()
             .await?;
         for mut eval in existing {
-            laravel::model::update!(eval { status: EvaluationStatus::Completed }).await?;
+            laravel::model::update!(eval {
+                status: EvaluationStatus::Completed
+            })
+            .await?;
         }
 
         app.post(format!("/dashboard/workspaces/{}", workspace.id))
@@ -74,9 +75,7 @@ async fn rejects_a_new_run_while_one_is_processing(app: Application) -> laravel:
 }
 
 #[laravel::test]
-async fn authorizes_workspace_create_evaluation_properly(
-    app: Application,
-) -> laravel::Result<()> {
+async fn authorizes_workspace_create_evaluation_properly(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let queue = queue::fake();
 

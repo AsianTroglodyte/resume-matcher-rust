@@ -157,7 +157,8 @@ document.querySelectorAll('[data-user-picker]').forEach((root) => {
             (data.users || []).forEach((user) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'flex w-full items-center justify-between rounded-btn px-3 py-2 text-left text-sm hover:bg-base-200';
+                btn.className =
+                    'flex w-full items-center justify-between rounded-btn px-3 py-2 text-left text-sm hover:bg-base-200';
                 btn.innerHTML = `<span><span class="font-medium">${escapeHtml(user.first_name)} ${escapeHtml(user.last_name)}</span> <span class="text-base-content/60">${escapeHtml(user.email)}</span></span>${user.picker_note ? `<span class="badge badge-ghost badge-xs">${escapeHtml(user.picker_note)}</span>` : ''}`;
                 btn.addEventListener('click', () => {
                     selected.set(user.id, user);

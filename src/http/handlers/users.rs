@@ -28,10 +28,7 @@ pub async fn profile(Authenticated(user): Authenticated<User>) -> View {
     view("user.profile", data! { user })
 }
 
-pub async fn show(
-    Authenticated(viewer): Authenticated<User>,
-    target: User,
-) -> laravel::Result<View> {
+pub async fn show(Authenticated(viewer): Authenticated<User>, target: User) -> laravel::Result<View> {
     viewer.authorize(UserPolicy::view, &target).await?;
 
     Ok(view("user.show", data! { user => target }))

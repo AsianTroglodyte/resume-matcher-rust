@@ -1,0 +1,17 @@
+[Unit]
+Description=Resume Matcher Queue Worker
+After=network-online.target resume-matcher-eval.service
+Wants=network-online.target resume-matcher-eval.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/resume-matcher/app
+PermissionsStartOnly=true
+ExecStartPre=/opt/resume-matcher/bin/fetch-kv-secrets.sh
+EnvironmentFile=/run/resume-matcher/app.env
+ExecStart=/opt/resume-matcher/bin/resume-matcher-rust queue:work --sleep 3 --concurrency 1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

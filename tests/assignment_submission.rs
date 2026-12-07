@@ -1,8 +1,7 @@
 use app::jobs::EvaluateJob;
 use app::models::{
-    AssigneeScope, Assignment, AssignmentAssignee, Evaluation, EvaluationStatus, JobListing,
-    JobListingClaim, JobListingSource, Module, ModuleMembership, ModuleMembershipStatus,
-    RoleInModule, Submission, User,
+    AssigneeScope, Assignment, AssignmentAssignee, Evaluation, EvaluationStatus, JobListing, JobListingClaim,
+    JobListingSource, Module, ModuleMembership, ModuleMembershipStatus, RoleInModule, Submission, User,
 };
 use laravel::http::client::Attachment;
 use laravel::model::create;
@@ -27,8 +26,7 @@ async fn submission_supports_multiple_resume_formats(app: Application) -> larave
     let _disk = storage::fake("local")?;
     let queue = queue::fake();
 
-    let job_description_text =
-        std::fs::read_to_string("tests/fixtures/evaluations/sample-job-listing.txt")?;
+    let job_description_text = std::fs::read_to_string("tests/fixtures/evaluations/sample-job-listing.txt")?;
 
     for ext in ["pdf", "doc", "docx", "txt"] {
         let user = User::factory().create().await?;
@@ -73,9 +71,7 @@ async fn submission_supports_multiple_resume_formats(app: Application) -> larave
 }
 
 #[laravel::test]
-async fn remove_submission_deletes_file_evaluation_and_submission(
-    app: Application,
-) -> laravel::Result<()> {
+async fn remove_submission_deletes_file_evaluation_and_submission(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let _queue = queue::fake();
 
@@ -89,10 +85,7 @@ async fn remove_submission_deletes_file_evaluation_and_submission(
         .for_user(&user)
         .create()
         .await?;
-    let evaluation = Evaluation::factory()
-        .for_submission(&submission)
-        .create()
-        .await?;
+    let evaluation = Evaluation::factory().for_submission(&submission).create().await?;
 
     storage::disk("local")?
         .put(&evaluation.resume_file_path, "Contents")
@@ -105,10 +98,7 @@ async fn remove_submission_deletes_file_evaluation_and_submission(
     ))
     .acting_as(&user)
     .await
-    .assert_redirect_to(format!(
-        "/dashboard/modules/{}/assignment/{}",
-        module.id, assignment.id
-    ));
+    .assert_redirect_to(format!("/dashboard/modules/{}/assignment/{}", module.id, assignment.id));
 
     app.assert_model_missing(&submission).await;
     app.assert_model_missing(&evaluation).await;
@@ -179,9 +169,7 @@ async fn denies_submission_to_an_unassigned_student(app: Application) -> laravel
 }
 
 #[laravel::test]
-async fn requires_claimed_listing_when_job_listing_source_is_module(
-    app: Application,
-) -> laravel::Result<()> {
+async fn requires_claimed_listing_when_job_listing_source_is_module(app: Application) -> laravel::Result<()> {
     let _disk = storage::fake("local")?;
     let _queue = queue::fake();
 

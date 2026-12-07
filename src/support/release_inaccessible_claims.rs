@@ -5,10 +5,7 @@ pub async fn release_inaccessible_claims(module_id: i64, user_ids: &[i64]) -> la
         return Ok(());
     }
 
-    let users = User::query()
-        .filter(User::id.is_in(user_ids.to_vec()))
-        .get()
-        .await?;
+    let users = User::query().filter(User::id.is_in(user_ids.to_vec())).get().await?;
 
     for user in users {
         let given_assignment_ids = Assignment::query()
@@ -32,9 +29,7 @@ pub async fn release_inaccessible_claims(module_id: i64, user_ids: &[i64]) -> la
         }
 
         let submitted_assignment_ids = Submission::query()
-            .filter(
-                Submission::user_id.eq(user.id) & Submission::assignment_id.is_in(inaccessible_ids.clone()),
-            )
+            .filter(Submission::user_id.eq(user.id) & Submission::assignment_id.is_in(inaccessible_ids.clone()))
             .pluck(Submission::assignment_id)
             .await?;
 
@@ -48,10 +43,7 @@ pub async fn release_inaccessible_claims(module_id: i64, user_ids: &[i64]) -> la
         }
 
         JobListingClaim::query()
-            .filter(
-                JobListingClaim::user_id.eq(user.id)
-                    & JobListingClaim::assignment_id.is_in(releasable_ids),
-            )
+            .filter(JobListingClaim::user_id.eq(user.id) & JobListingClaim::assignment_id.is_in(releasable_ids))
             .delete()
             .await?;
     }

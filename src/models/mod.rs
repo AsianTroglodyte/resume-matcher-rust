@@ -13,16 +13,13 @@ pub use assignment::{
     AssignmentAssigneePivot, AssignmentFactory, AssignmentPolicy, ClaimableJobListing,
 };
 pub use enums::{
-    AssigneeScope, EvaluationStatus, GlobalRole, JobListingSource, ModuleJobListingScope,
-    ModuleMembershipStatus, ModuleStatus, RoleInModule,
+    AssigneeScope, EvaluationStatus, GlobalRole, JobListingSource, ModuleJobListingScope, ModuleMembershipStatus,
+    ModuleStatus, RoleInModule,
 };
 pub use evaluation::{Evaluation, EvaluationFactory};
-pub use job_listing::{
-    JobListing, JobListingClaim, JobListingClaimFactory, JobListingFactory, JobListingPolicy,
-};
+pub use job_listing::{JobListing, JobListingClaim, JobListingClaimFactory, JobListingFactory, JobListingPolicy};
 pub use module::{
-    Module, ModuleFactory, ModuleMembership, ModuleMembershipFactory, ModuleMembershipPivot,
-    ModulePolicy,
+    Module, ModuleFactory, ModuleMembership, ModuleMembershipFactory, ModuleMembershipPivot, ModulePolicy,
 };
 pub use module_group::{ModuleGroup, ModuleGroupFactory, ModuleGroupPolicy};
 pub use submission::{Submission, SubmissionFactory, SubmissionPolicy};

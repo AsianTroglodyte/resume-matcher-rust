@@ -1,6 +1,4 @@
-use app::models::{
-    Assignment, Module, ModuleGroup, ModuleMembership, ModuleMembershipStatus, RoleInModule, User,
-};
+use app::models::{Assignment, Module, ModuleGroup, ModuleMembership, ModuleMembershipStatus, RoleInModule, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 
@@ -22,9 +20,7 @@ async fn add_member(
 }
 
 #[laravel::test]
-async fn instructors_and_global_admins_can_view_the_groups_page(
-    app: Application,
-) -> laravel::Result<()> {
+async fn instructors_and_global_admins_can_view_the_groups_page(app: Application) -> laravel::Result<()> {
     let instructor = User::factory().create().await?;
     let admin = User::factory().admin().create().await?;
     let module = Module::factory().created_by(&admin).create().await?;
@@ -49,9 +45,7 @@ async fn instructors_and_global_admins_can_view_the_groups_page(
 }
 
 #[laravel::test]
-async fn instructors_can_create_rename_and_delete_groups(
-    app: Application,
-) -> laravel::Result<()> {
+async fn instructors_can_create_rename_and_delete_groups(app: Application) -> laravel::Result<()> {
     let instructor = User::factory().create().await?;
     let module = Module::factory().created_by(&instructor).create().await?;
     add_member(&module, &instructor, RoleInModule::Instructor, None).await?;
@@ -132,9 +126,7 @@ async fn creating_a_group_can_place_students_in_it_moving_them_from_another_grou
 }
 
 #[laravel::test]
-async fn creating_a_group_rejects_non_students_and_creates_nothing(
-    app: Application,
-) -> laravel::Result<()> {
+async fn creating_a_group_rejects_non_students_and_creates_nothing(app: Application) -> laravel::Result<()> {
     let instructor = User::factory().create().await?;
     let outsider = User::factory().create().await?;
     let module = Module::factory().created_by(&instructor).create().await?;
@@ -160,9 +152,7 @@ async fn creating_a_group_rejects_non_students_and_creates_nothing(
 }
 
 #[laravel::test]
-async fn students_and_outsiders_cannot_view_or_manage_groups(
-    app: Application,
-) -> laravel::Result<()> {
+async fn students_and_outsiders_cannot_view_or_manage_groups(app: Application) -> laravel::Result<()> {
     let student = User::factory().create().await?;
     let outsider = User::factory().create().await?;
     let module = Module::factory().create().await?;
@@ -224,19 +214,19 @@ async fn removing_a_student_from_a_group_ungroups_them_without_removing_membersh
     let group = ModuleGroup::factory().for_module(&module).create().await?;
     let membership = add_member(&module, &student, RoleInModule::Student, Some(&group)).await?;
 
-    app.delete(format!(
-        "/dashboard/modules/{}/groups/{}/members",
-        module.id, group.id
-    ))
-    .acting_as(&instructor)
-    .form([("user_id", student.id.to_string())])
-    .await
-    .assert_redirect_to(format!("/dashboard/modules/{}/groups/{}", module.id, group.id));
+    app.delete(format!("/dashboard/modules/{}/groups/{}/members", module.id, group.id))
+        .acting_as(&instructor)
+        .form([("user_id", student.id.to_string())])
+        .await
+        .assert_redirect_to(format!("/dashboard/modules/{}/groups/{}", module.id, group.id));
 
     let mut refreshed = ModuleMembership::find_or_fail(membership.id).await?;
     assert!(refreshed.module_group_id.is_none());
     assert_eq!(refreshed.status, ModuleMembershipStatus::Active);
 
-    update!(refreshed { module_group_id: None::<i64> }).await?;
+    update!(refreshed {
+        module_group_id: None::<i64>
+    })
+    .await?;
     Ok(())
 }

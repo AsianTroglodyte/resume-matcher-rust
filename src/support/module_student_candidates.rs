@@ -2,9 +2,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::models::{
-    ModuleGroup, ModuleMembership, ModuleMembershipStatus, RoleInModule, User,
-};
+use crate::models::{ModuleGroup, ModuleMembership, ModuleMembershipStatus, RoleInModule, User};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct CandidateUser {
@@ -28,10 +26,8 @@ pub async fn module_student_candidates(
     );
 
     if let Some(group_id) = except_group_id {
-        memberships_query = memberships_query.filter(
-            ModuleMembership::module_group_id.is_null()
-                | ModuleMembership::module_group_id.ne(group_id),
-        );
+        memberships_query = memberships_query
+            .filter(ModuleMembership::module_group_id.is_null() | ModuleMembership::module_group_id.ne(group_id));
     }
 
     let memberships = memberships_query.get().await?;
@@ -50,9 +46,7 @@ pub async fn module_student_candidates(
     let note_by_user: HashMap<i64, Option<String>> = memberships
         .iter()
         .map(|m| {
-            let note = m
-                .module_group_id
-                .and_then(|gid| group_names.get(&gid).cloned());
+            let note = m.module_group_id.and_then(|gid| group_names.get(&gid).cloned());
             (m.user_id, note)
         })
         .collect();

@@ -3,9 +3,9 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin_users, auth, home, job_listing_claims, module_assignments, module_groups,
-    module_job_listings, module_members, module_settings, modules, submissions, user_pickers,
-    users, verification, workspace_evaluations, workspaces,
+    admin_users, auth, home, job_listing_claims, module_assignments, module_groups, module_job_listings,
+    module_members, module_settings, modules, submissions, user_pickers, users, verification, workspace_evaluations,
+    workspaces,
 };
 
 pub fn routes(route: &mut Router) {
@@ -70,54 +70,27 @@ pub fn routes(route: &mut Router) {
             route.get("/dashboard/modules/{module}", modules::show);
             route.delete("/dashboard/modules/{module}", modules::destroy);
 
-            route.get(
-                "/dashboard/modules/{module}/settings/index",
-                module_settings::index,
-            );
-            route.patch(
-                "/dashboard/modules/{module}/settings/index",
-                module_settings::update,
-            );
+            route.get("/dashboard/modules/{module}/settings/index", module_settings::index);
+            route.patch("/dashboard/modules/{module}/settings/index", module_settings::update);
 
-            route.get(
-                "/dashboard/modules/{module}/members/index",
-                module_members::index,
-            );
-            route.post(
-                "/dashboard/modules/{module}/members/index",
-                module_members::store,
-            );
-            route.post(
-                "/dashboard/modules/{module}/members/bulk",
-                module_members::bulk_store,
-            );
-            route.delete(
-                "/dashboard/modules/{module}/members/index",
-                module_members::destroy,
-            );
+            route.get("/dashboard/modules/{module}/members/index", module_members::index);
+            route.post("/dashboard/modules/{module}/members/index", module_members::store);
+            route.post("/dashboard/modules/{module}/members/bulk", module_members::bulk_store);
+            route.delete("/dashboard/modules/{module}/members/index", module_members::destroy);
             route.get(
                 "/dashboard/modules/{module}/members/candidates",
                 module_members::candidates,
             );
 
-            route.get(
-                "/dashboard/modules/{module}/groups",
-                module_groups::index,
-            );
-            route.post(
-                "/dashboard/modules/{module}/groups",
-                module_groups::store,
-            );
+            route.get("/dashboard/modules/{module}/groups", module_groups::index);
+            route.post("/dashboard/modules/{module}/groups", module_groups::store);
             route.get(
                 "/dashboard/modules/{module}/student-candidates",
                 module_groups::module_student_candidate_search,
             );
 
             route.scope_bindings().group(|route| {
-                route.get(
-                    "/dashboard/modules/{module}/groups/{module_group}",
-                    module_groups::show,
-                );
+                route.get("/dashboard/modules/{module}/groups/{module_group}", module_groups::show);
                 route.patch(
                     "/dashboard/modules/{module}/groups/{module_group}",
                     module_groups::update,
@@ -139,10 +112,7 @@ pub fn routes(route: &mut Router) {
                     module_groups::group_candidates,
                 );
 
-                route.post(
-                    "/dashboard/modules/{module}/job-listings",
-                    module_job_listings::store,
-                );
+                route.post("/dashboard/modules/{module}/job-listings", module_job_listings::store);
                 route.patch(
                     "/dashboard/modules/{module}/job-listings/{job_listing}",
                     module_job_listings::update,

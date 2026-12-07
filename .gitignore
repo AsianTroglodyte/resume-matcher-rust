@@ -14,4 +14,7 @@
 
 # Local environment
 .env
+**/.env
+.env.*
+!**/.env.example
 /.cargo/config.local.toml

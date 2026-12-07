@@ -9,5 +9,9 @@
             {% block content %}{% endblock %}
         </div>
     </main>
+
+    <footer class="mx-auto max-w-6xl px-4 pb-6 text-right text-xs text-base-content/50">
+        Release: <span class="font-mono">{{ app_version | default("dev") }}</span>
+    </footer>
 </div>
 {% endblock %}

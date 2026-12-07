@@ -1,0 +1,17 @@
+[Unit]
+Description=Resume Matcher Rust Web Server
+After=network-online.target resume-matcher-eval.service
+Wants=network-online.target resume-matcher-eval.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/resume-matcher/app
+PermissionsStartOnly=true
+ExecStartPre=/opt/resume-matcher/bin/fetch-kv-secrets.sh
+EnvironmentFile=/run/resume-matcher/app.env
+ExecStart=/opt/resume-matcher/bin/resume-matcher-rust serve --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

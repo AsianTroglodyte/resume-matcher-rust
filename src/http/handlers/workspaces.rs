@@ -1,6 +1,6 @@
+use crate::support::delete_resume;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::view::View;
 
 use crate::models::{Evaluation, User, Workspace, WorkspacePolicy};
@@ -37,10 +37,7 @@ pub async fn store(
     Ok(redirect!(index))
 }
 
-pub async fn show(
-    Authenticated(user): Authenticated<User>,
-    workspace: Workspace,
-) -> laravel::Result<View> {
+pub async fn show(Authenticated(user): Authenticated<User>, workspace: Workspace) -> laravel::Result<View> {
     user.authorize(WorkspacePolicy::view, &workspace).await?;
 
     let evaluations = Evaluation::query()
@@ -79,10 +76,7 @@ pub async fn update(
     Ok(redirect!(show, &workspace))
 }
 
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    workspace: Workspace,
-) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, workspace: Workspace) -> laravel::Result<Redirect> {
     user.authorize(WorkspacePolicy::delete, &workspace).await?;
 
     let evaluations = Evaluation::query()
@@ -90,11 +84,8 @@ pub async fn destroy(
         .get()
         .await?;
 
-    let disk = storage::disk("local")?;
     for evaluation in evaluations {
-        if !evaluation.resume_file_path.is_empty() {
-            disk.delete(&evaluation.resume_file_path).await?;
-        }
+        delete_resume(&evaluation.resume_file_path).await?;
         evaluation.delete().await?;
     }
 

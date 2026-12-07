@@ -10,12 +10,9 @@ use serde::Serialize;
 
 use crate::http::handlers::module_members::{CandidateSearchQuery, collect_emails_from_input};
 use crate::models::{
-    Assignment, Module, ModuleGroup, ModuleGroupPolicy, ModuleMembership, ModuleMembershipStatus,
-    RoleInModule, User,
+    Assignment, Module, ModuleGroup, ModuleGroupPolicy, ModuleMembership, ModuleMembershipStatus, RoleInModule, User,
 };
-use crate::support::{
-    module_student_candidates, normalize_unique_emails, release_inaccessible_claims,
-};
+use crate::support::{module_student_candidates, normalize_unique_emails, release_inaccessible_claims};
 
 #[derive(Serialize)]
 pub struct GroupRow {
@@ -59,10 +56,7 @@ pub struct AddGroupMembersInput {
     pub emails_csv_file: Option<UploadedFile>,
 }
 
-pub async fn index(
-    Authenticated(user): Authenticated<User>,
-    module: Module,
-) -> laravel::Result<View> {
+pub async fn index(Authenticated(user): Authenticated<User>, module: Module) -> laravel::Result<View> {
     user.authorize(ModuleGroupPolicy::view_any, &module).await?;
 
     let groups = ModuleGroup::query()
@@ -143,10 +137,7 @@ pub async fn show(
             .await?
     };
 
-    Ok(view(
-        "dashboard.modules.groups.show",
-        data! { module, group, members },
-    ))
+    Ok(view("dashboard.modules.groups.show", data! { module, group, members }))
 }
 
 pub async fn store(
@@ -208,8 +199,7 @@ pub async fn store(
         if !student_ids.is_empty() {
             let memberships = ModuleMembership::query()
                 .filter(
-                    ModuleMembership::module_id.eq(module_id)
-                        & ModuleMembership::user_id.is_in(student_ids.clone()),
+                    ModuleMembership::module_id.eq(module_id) & ModuleMembership::user_id.is_in(student_ids.clone()),
                 )
                 .get()
                 .await?;
@@ -240,21 +230,14 @@ pub async fn update(
     user.authorize(ModuleGroupPolicy::update, &group).await?;
 
     let name_taken = ModuleGroup::query()
-        .filter(
-            ModuleGroup::module_id.eq(module.id)
-                & ModuleGroup::name.eq(&form.name)
-                & ModuleGroup::id.ne(group.id),
-        )
+        .filter(ModuleGroup::module_id.eq(module.id) & ModuleGroup::name.eq(&form.name) & ModuleGroup::id.ne(group.id))
         .exists()
         .await?;
     if name_taken {
         invalid!(name => "A group with this name already exists in this module.");
     }
 
-    update!(group {
-        name: form.name,
-    })
-    .await?;
+    update!(group { name: form.name }).await?;
 
     Ok(redirect!(index, &module))
 }
@@ -287,14 +270,10 @@ pub async fn add_members(
 ) -> laravel::Result<Redirect> {
     user.authorize(ModuleGroupPolicy::update, &group).await?;
 
-    let raw_emails =
-        collect_emails_from_input(form.emails, form.csv_string, form.emails_csv_file).await?;
+    let raw_emails = collect_emails_from_input(form.emails, form.csv_string, form.emails_csv_file).await?;
     let emails = normalize_unique_emails(&raw_emails)?;
 
-    let users = User::query()
-        .filter(User::email.is_in(emails.clone()))
-        .get()
-        .await?;
+    let users = User::query().filter(User::email.is_in(emails.clone())).get().await?;
 
     let user_ids: Vec<i64> = users.iter().map(|u| u.id).collect();
     let memberships = if user_ids.is_empty() {
@@ -386,13 +365,7 @@ pub async fn group_candidates(
         return Ok(Json(serde_json::json!({ "users": [] })));
     }
 
-    let users = module_student_candidates(
-        module.id,
-        Some(group.id),
-        Some(&query.q),
-        &query.exclude,
-    )
-    .await?;
+    let users = module_student_candidates(module.id, Some(group.id), Some(&query.q), &query.exclude).await?;
 
     Ok(Json(serde_json::json!({ "users": users })))
 }

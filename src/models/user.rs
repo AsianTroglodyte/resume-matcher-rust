@@ -5,8 +5,8 @@ use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory,
 use laravel::time::Timestamp;
 
 use crate::models::{
-    Assignment, GlobalRole, Module, ModuleMembership, ModuleMembershipPivot,
-    ModuleMembershipStatus, RoleInModule, Workspace,
+    Assignment, GlobalRole, Module, ModuleMembership, ModuleMembershipPivot, ModuleMembershipStatus, RoleInModule,
+    Workspace,
 };
 
 #[model]
@@ -96,8 +96,7 @@ impl UserPolicy {
 
         let target_module_ids = ModuleMembership::query()
             .filter(
-                ModuleMembership::user_id.eq(target.id)
-                    & ModuleMembership::status.eq(ModuleMembershipStatus::Active),
+                ModuleMembership::user_id.eq(target.id) & ModuleMembership::status.eq(ModuleMembershipStatus::Active),
             )
             .select_column(ModuleMembership::module_id);
 

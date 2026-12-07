@@ -3,8 +3,7 @@ use std::collections::{HashMap, HashSet};
 use serde::Serialize;
 
 use crate::models::{
-    Assignment, AssignmentPolicy, ClaimableJobListing, JobListingClaim, JobListingSource, Module,
-    Submission, User,
+    Assignment, AssignmentPolicy, ClaimableJobListing, JobListingClaim, JobListingSource, Module, Submission, User,
 };
 
 #[derive(Clone, Debug, Serialize)]
@@ -64,10 +63,7 @@ pub async fn practice_job_contexts(user: &User) -> laravel::Result<Vec<PracticeJ
         let claimed_id = claimed_by_assignment.get(&assignment.id).copied();
         listings.sort_by_key(|listing| if Some(listing.id) == claimed_id { 0 } else { 1 });
 
-        let module_name = module_names
-            .get(&assignment.module_id)
-            .cloned()
-            .unwrap_or_default();
+        let module_name = module_names.get(&assignment.module_id).cloned().unwrap_or_default();
         let has_submitted = submitted_ids.contains(&assignment.id);
         let is_active_open = !has_submitted && !assignment.is_past_due();
         let can_claim = AssignmentPolicy::claim(user, &assignment).await?;

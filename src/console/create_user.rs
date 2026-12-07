@@ -44,9 +44,7 @@ pub async fn create_user(
     })
     .await?;
 
-    console.info(format!(
-        "User {first_name} {last_name} with email {email} was created."
-    ));
+    console.info(format!("User {first_name} {last_name} with email {email} was created."));
 
     Ok(())
 }

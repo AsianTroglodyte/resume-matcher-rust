@@ -1,17 +1,15 @@
 use app::actions::{ensure_can_retry, retry_evaluation};
 use app::jobs::EvaluateJob;
 use app::models::{
-    Assignment, Evaluation, EvaluationStatus, Module, ModuleMembership, ModuleMembershipStatus,
-    RoleInModule, Submission, User, Workspace,
+    Assignment, Evaluation, EvaluationStatus, Module, ModuleMembership, ModuleMembershipStatus, RoleInModule,
+    Submission, User, Workspace,
 };
 use laravel::model::create;
 use laravel::queue;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn blocks_workspace_retry_when_another_evaluation_is_processing(
-    _app: Application,
-) -> laravel::Result<()> {
+async fn blocks_workspace_retry_when_another_evaluation_is_processing(_app: Application) -> laravel::Result<()> {
     let workspace = Workspace::factory().create().await?;
     Evaluation::factory().for_workspace(&workspace).create().await?;
     let failed = create!(Evaluation::factory().for_workspace(&workspace) {
@@ -25,9 +23,7 @@ async fn blocks_workspace_retry_when_another_evaluation_is_processing(
 }
 
 #[laravel::test]
-async fn allows_workspace_retry_when_none_are_processing(
-    _app: Application,
-) -> laravel::Result<()> {
+async fn allows_workspace_retry_when_none_are_processing(_app: Application) -> laravel::Result<()> {
     let workspace = Workspace::factory().create().await?;
     let failed = create!(Evaluation::factory().for_workspace(&workspace) {
         status: EvaluationStatus::Failed,
@@ -41,10 +37,7 @@ async fn allows_workspace_retry_when_none_are_processing(
 #[laravel::test]
 async fn blocks_submission_retry_while_processing(_app: Application) -> laravel::Result<()> {
     let submission = Submission::factory().create().await?;
-    let processing = Evaluation::factory()
-        .for_submission(&submission)
-        .create()
-        .await?;
+    let processing = Evaluation::factory().for_submission(&submission).create().await?;
 
     assert!(ensure_can_retry(&processing).await.is_err());
     Ok(())

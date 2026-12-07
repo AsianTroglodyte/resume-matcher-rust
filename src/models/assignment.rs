@@ -1,15 +1,12 @@
 use laravel::auth::policy;
 use laravel::db::{Builder, Condition};
-use laravel::model::{
-    BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model,
-};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model};
 use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::models::{
-    AssigneeScope, JobListing, JobListingClaim, JobListingSource, Module, ModuleGroup,
-    ModuleJobListingScope, ModuleMembership, ModuleMembershipStatus, RoleInModule, Submission,
-    User,
+    AssigneeScope, JobListing, JobListingClaim, JobListingSource, Module, ModuleGroup, ModuleJobListingScope,
+    ModuleMembership, ModuleMembershipStatus, RoleInModule, Submission, User,
 };
 
 #[join_row(table = "assignment_allowed_job_listings")]
@@ -92,10 +89,7 @@ impl Assignment {
 
     pub fn given_to_condition(user: &User) -> Condition {
         let active_module_ids = ModuleMembership::query()
-            .filter(
-                ModuleMembership::user_id.eq(user.id)
-                    & ModuleMembership::status.eq(ModuleMembershipStatus::Active),
-            )
+            .filter(ModuleMembership::user_id.eq(user.id) & ModuleMembership::status.eq(ModuleMembershipStatus::Active))
             .select_column(ModuleMembership::module_id);
 
         let user_group_ids = ModuleMembership::query()
@@ -137,16 +131,11 @@ impl Assignment {
                     return Ok(Vec::new());
                 }
                 let allowed_ids: Vec<i64> = allowed.iter().map(|a| a.job_listing_id).collect();
-                let cap_by_id: std::collections::HashMap<i64, Option<i64>> = allowed
-                    .into_iter()
-                    .map(|a| (a.job_listing_id, a.capacity))
-                    .collect();
+                let cap_by_id: std::collections::HashMap<i64, Option<i64>> =
+                    allowed.into_iter().map(|a| (a.job_listing_id, a.capacity)).collect();
 
                 JobListing::query()
-                    .filter(
-                        JobListing::module_id.eq(self.module_id)
-                            & JobListing::id.is_in(allowed_ids),
-                    )
+                    .filter(JobListing::module_id.eq(self.module_id) & JobListing::id.is_in(allowed_ids))
                     .order_by(JobListing::name)
                     .get()
                     .await?
@@ -193,14 +182,16 @@ impl Assignment {
 
     pub async fn roster(&self) -> laravel::Result<Vec<User>> {
         let student_ids = match self.assignee_scope {
-            AssigneeScope::Everyone => ModuleMembership::query()
-                .filter(
-                    ModuleMembership::module_id.eq(self.module_id)
-                        & ModuleMembership::status.eq(ModuleMembershipStatus::Active)
-                        & ModuleMembership::role_in_module.eq(RoleInModule::Student),
-                )
-                .pluck(ModuleMembership::user_id)
-                .await?,
+            AssigneeScope::Everyone => {
+                ModuleMembership::query()
+                    .filter(
+                        ModuleMembership::module_id.eq(self.module_id)
+                            & ModuleMembership::status.eq(ModuleMembershipStatus::Active)
+                            & ModuleMembership::role_in_module.eq(RoleInModule::Student),
+                    )
+                    .pluck(ModuleMembership::user_id)
+                    .await?
+            }
             AssigneeScope::Group => {
                 let Some(group_id) = self.module_group_id else {
                     return Ok(Vec::new());
@@ -247,9 +238,7 @@ impl Assignment {
 
     pub async fn claim_for(&self, user: &User) -> laravel::Result<Option<JobListingClaim>> {
         JobListingClaim::query()
-            .filter(
-                JobListingClaim::assignment_id.eq(self.id) & JobListingClaim::user_id.eq(user.id),
-            )
+            .filter(JobListingClaim::assignment_id.eq(self.id) & JobListingClaim::user_id.eq(user.id))
             .first()
             .await
     }
@@ -312,10 +301,7 @@ impl AssignmentPolicy {
         Ok(user.is_global_admin() || user.is_instructor_in_module(assignment.module_id).await?)
     }
 
-    pub async fn see_all_assignment_details(
-        user: &User,
-        assignment: &Assignment,
-    ) -> laravel::Result<bool> {
+    pub async fn see_all_assignment_details(user: &User, assignment: &Assignment) -> laravel::Result<bool> {
         Ok(user.is_global_admin() || user.is_instructor_in_module(assignment.module_id).await?)
     }
 }
@@ -339,11 +325,7 @@ impl AssignmentFactory {
     pub fn for_module(self, module: &Module) -> Self {
         let module_id = module.id;
         let creator_id = module.created_by_user_id;
-        self.state(move |assignment, _| {
-            assignment
-                .module_id(module_id)
-                .created_by_user_id(creator_id)
-        })
+        self.state(move |assignment, _| assignment.module_id(module_id).created_by_user_id(creator_id))
     }
 }
 

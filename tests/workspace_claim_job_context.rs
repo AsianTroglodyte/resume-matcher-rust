@@ -1,14 +1,12 @@
 use app::models::{
-    Assignment, AssignmentAllowedJobListing, JobListing, JobListingClaim, JobListingSource,
-    Module, ModuleJobListingScope, ModuleMembership, ModuleMembershipStatus, RoleInModule,
-    Submission, User, Workspace,
+    Assignment, AssignmentAllowedJobListing, JobListing, JobListingClaim, JobListingSource, Module,
+    ModuleJobListingScope, ModuleMembership, ModuleMembershipStatus, RoleInModule, Submission, User, Workspace,
 };
 use laravel::model::{create, update};
 use laravel::queue;
 use laravel::testing::prelude::*;
 
-async fn practice_claim_setup()
--> laravel::Result<(User, Workspace, Module, JobListing, JobListing, Assignment)> {
+async fn practice_claim_setup() -> laravel::Result<(User, Workspace, Module, JobListing, JobListing, Assignment)> {
     let instructor = User::factory().create().await?;
     let student = User::factory().create().await?;
     let workspace = Workspace::factory().for_user(&student).create().await?;
@@ -65,9 +63,7 @@ async fn practice_claim_setup()
 }
 
 #[laravel::test]
-async fn students_can_claim_switch_and_release_from_workspace_browse_modal(
-    app: Application,
-) -> laravel::Result<()> {
+async fn students_can_claim_switch_and_release_from_workspace_browse_modal(app: Application) -> laravel::Result<()> {
     let (student, workspace, module, _listing, other, assignment) = practice_claim_setup().await?;
 
     app.put(format!(
@@ -83,10 +79,7 @@ async fn students_can_claim_switch_and_release_from_workspace_browse_modal(
     .assert_redirect_to(format!("/dashboard/workspaces/{}", workspace.id))
     .assert_session_has("job_listing_id", other.id);
 
-    assert_eq!(
-        assignment.claim_for(&student).await?.unwrap().job_listing_id,
-        other.id
-    );
+    assert_eq!(assignment.claim_for(&student).await?.unwrap().job_listing_id, other.id);
 
     app.delete(format!(
         "/dashboard/modules/{}/assignments/{}/claim",
@@ -102,16 +95,11 @@ async fn students_can_claim_switch_and_release_from_workspace_browse_modal(
 }
 
 #[laravel::test]
-async fn claim_redirects_only_return_to_the_students_own_workspace(
-    app: Application,
-) -> laravel::Result<()> {
+async fn claim_redirects_only_return_to_the_students_own_workspace(app: Application) -> laravel::Result<()> {
     let (student, _workspace, module, listing, _other, assignment) = practice_claim_setup().await?;
     let someone_elses_ws = Workspace::factory().create().await?;
     JobListingClaim::query()
-        .filter(
-            JobListingClaim::assignment_id.eq(assignment.id)
-                & JobListingClaim::user_id.eq(student.id),
-        )
+        .filter(JobListingClaim::assignment_id.eq(assignment.id) & JobListingClaim::user_id.eq(student.id))
         .delete()
         .await?;
 
@@ -125,17 +113,12 @@ async fn claim_redirects_only_return_to_the_students_own_workspace(
         ("workspace_id", someone_elses_ws.id.to_string()),
     ])
     .await
-    .assert_redirect_to(format!(
-        "/dashboard/modules/{}/assignment/{}",
-        module.id, assignment.id
-    ));
+    .assert_redirect_to(format!("/dashboard/modules/{}/assignment/{}", module.id, assignment.id));
     Ok(())
 }
 
 #[laravel::test]
-async fn instructors_browsing_listings_in_a_workspace_get_no_claim_controls(
-    app: Application,
-) -> laravel::Result<()> {
+async fn instructors_browsing_listings_in_a_workspace_get_no_claim_controls(app: Application) -> laravel::Result<()> {
     let _queue = queue::fake();
     let instructor = User::factory().create().await?;
     let workspace = Workspace::factory().for_user(&instructor).create().await?;
@@ -176,9 +159,11 @@ async fn instructors_browsing_listings_in_a_workspace_get_no_claim_controls(
 async fn browse_modal_collapses_submitted_and_past_due_assignments_below_active_ones(
     app: Application,
 ) -> laravel::Result<()> {
-    let (student, workspace, module, listing, _other, mut submitted) =
-        practice_claim_setup().await?;
-    update!(submitted { title: "A submitted assignment" }).await?;
+    let (student, workspace, module, listing, _other, mut submitted) = practice_claim_setup().await?;
+    update!(submitted {
+        title: "A submitted assignment"
+    })
+    .await?;
     Submission::factory()
         .for_assignment(&submitted)
         .for_user(&student)
@@ -229,8 +214,7 @@ async fn browse_modal_collapses_submitted_and_past_due_assignments_below_active_
 async fn claimed_listing_options_carry_their_description_for_the_job_description_field(
     app: Application,
 ) -> laravel::Result<()> {
-    let (student, workspace, _module, listing, _other, _assignment) =
-        practice_claim_setup().await?;
+    let (student, workspace, _module, listing, _other, _assignment) = practice_claim_setup().await?;
 
     app.get(format!("/dashboard/workspaces/{}", workspace.id))
         .acting_as(&student)

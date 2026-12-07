@@ -1,7 +1,7 @@
+use crate::support::{delete_resume, store_uploaded_resume};
 use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::validation::invalid;
 use laravel::view::View;
 
@@ -71,7 +71,7 @@ pub async fn store(
         .map(|jl| jl.description.clone())
         .or(form.job_description.clone());
 
-    let resume_file_path = form.resume_file.store("resumes/tmp").await?;
+    let resume_file_path = store_uploaded_resume(&form.resume_file).await?;
 
     let evaluation = create!(Evaluation {
         workspace_id: Some(workspace.id),
@@ -98,12 +98,9 @@ pub async fn store(
         .await?;
 
     if all_evals.len() > 5 {
-        let disk = storage::disk("local")?;
         let mut stale_ids = Vec::new();
         for stale in all_evals.into_iter().skip(5) {
-            if !stale.resume_file_path.is_empty() {
-                disk.delete(&stale.resume_file_path).await?;
-            }
+            delete_resume(&stale.resume_file_path).await?;
             stale_ids.push(stale.id);
         }
         if !stale_ids.is_empty() {

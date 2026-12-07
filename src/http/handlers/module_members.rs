@@ -8,12 +8,8 @@ use laravel::validation::invalid;
 use laravel::view::View;
 use serde::Serialize;
 
-use crate::models::{
-    Module, ModuleMembership, ModuleMembershipStatus, ModulePolicy, RoleInModule, User,
-};
-use crate::support::{
-    CandidateUser, normalize_unique_emails, parse_email_list, release_inaccessible_claims,
-};
+use crate::models::{Module, ModuleMembership, ModuleMembershipStatus, ModulePolicy, RoleInModule, User};
+use crate::support::{CandidateUser, normalize_unique_emails, parse_email_list, release_inaccessible_claims};
 
 #[derive(Serialize)]
 pub struct MemberRow {
@@ -56,27 +52,19 @@ pub struct CandidateSearchQuery {
     pub exclude: Vec<i64>,
 }
 
-pub async fn index(
-    Authenticated(user): Authenticated<User>,
-    module: Module,
-) -> laravel::Result<View> {
+pub async fn index(Authenticated(user): Authenticated<User>, module: Module) -> laravel::Result<View> {
     user.authorize(ModulePolicy::manage_users, &module).await?;
 
     let memberships = ModuleMembership::query()
-        .filter(
-            ModuleMembership::module_id.eq(module.id)
-                & ModuleMembership::status.eq(ModuleMembershipStatus::Active),
-        )
+        .filter(ModuleMembership::module_id.eq(module.id) & ModuleMembership::status.eq(ModuleMembershipStatus::Active))
         .get()
         .await?;
 
     let members = if memberships.is_empty() {
         Vec::new()
     } else {
-        let role_by_user: HashMap<i64, RoleInModule> = memberships
-            .iter()
-            .map(|m| (m.user_id, m.role_in_module))
-            .collect();
+        let role_by_user: HashMap<i64, RoleInModule> =
+            memberships.iter().map(|m| (m.user_id, m.role_in_module)).collect();
         let user_ids: Vec<i64> = memberships.into_iter().map(|m| m.user_id).collect();
         User::query()
             .filter(User::id.is_in(user_ids))
@@ -95,10 +83,7 @@ pub async fn index(
             .collect()
     };
 
-    Ok(view(
-        "dashboard.modules.members.index",
-        data! { module, members },
-    ))
+    Ok(view("dashboard.modules.members.index", data! { module, members }))
 }
 
 pub async fn store(
@@ -114,9 +99,7 @@ pub async fn store(
         .await?;
 
     let existing = ModuleMembership::query()
-        .filter(
-            ModuleMembership::module_id.eq(module.id) & ModuleMembership::user_id.eq(target.id),
-        )
+        .filter(ModuleMembership::module_id.eq(module.id) & ModuleMembership::user_id.eq(target.id))
         .first()
         .await?;
 
@@ -155,21 +138,12 @@ pub async fn bulk_store(
 ) -> laravel::Result<Redirect> {
     actor.authorize(ModulePolicy::manage_users, &module).await?;
 
-    let raw_emails = collect_emails_from_input(
-        form.emails,
-        form.csv_string,
-        form.emails_csv_file,
-    )
-    .await?;
+    let raw_emails = collect_emails_from_input(form.emails, form.csv_string, form.emails_csv_file).await?;
 
     let emails = normalize_unique_emails(&raw_emails)?;
-    let users = User::query()
-        .filter(User::email.is_in(emails.clone()))
-        .get()
-        .await?;
+    let users = User::query().filter(User::email.is_in(emails.clone())).get().await?;
 
-    let found_emails: std::collections::HashSet<&str> =
-        users.iter().map(|u| u.email.as_str()).collect();
+    let found_emails: std::collections::HashSet<&str> = users.iter().map(|u| u.email.as_str()).collect();
     let unknown: Vec<String> = emails
         .iter()
         .filter(|e| !found_emails.contains(e.as_str()))
@@ -181,15 +155,11 @@ pub async fn bulk_store(
 
     let user_ids: Vec<i64> = users.iter().map(|u| u.id).collect();
     let memberships = ModuleMembership::query()
-        .filter(
-            ModuleMembership::module_id.eq(module.id)
-                & ModuleMembership::user_id.is_in(user_ids),
-        )
+        .filter(ModuleMembership::module_id.eq(module.id) & ModuleMembership::user_id.is_in(user_ids))
         .get()
         .await?;
 
-    let membership_by_user: HashMap<i64, ModuleMembership> =
-        memberships.into_iter().map(|m| (m.user_id, m)).collect();
+    let membership_by_user: HashMap<i64, ModuleMembership> = memberships.into_iter().map(|m| (m.user_id, m)).collect();
 
     let already_active: Vec<String> = users
         .iter()
@@ -248,10 +218,7 @@ pub async fn destroy(
     actor.authorize(ModulePolicy::manage_users, &module).await?;
 
     let Some(mut membership) = ModuleMembership::query()
-        .filter(
-            ModuleMembership::module_id.eq(module.id)
-                & ModuleMembership::user_id.eq(form.user_id),
-        )
+        .filter(ModuleMembership::module_id.eq(module.id) & ModuleMembership::user_id.eq(form.user_id))
         .first()
         .await?
     else {
@@ -281,10 +248,7 @@ pub async fn candidates(
     actor.authorize(ModulePolicy::manage_users, &module).await?;
 
     let active_ids = ModuleMembership::query()
-        .filter(
-            ModuleMembership::module_id.eq(module.id)
-                & ModuleMembership::status.eq(ModuleMembershipStatus::Active),
-        )
+        .filter(ModuleMembership::module_id.eq(module.id) & ModuleMembership::status.eq(ModuleMembershipStatus::Active))
         .pluck(ModuleMembership::user_id)
         .await?;
 

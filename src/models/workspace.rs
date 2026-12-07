@@ -21,10 +21,7 @@ pub struct Workspace {
 impl Workspace {
     pub async fn has_processing_evaluations(&self) -> laravel::Result<bool> {
         Evaluation::query()
-            .filter(
-                Evaluation::workspace_id.eq(self.id)
-                    & Evaluation::status.eq(EvaluationStatus::Processing),
-            )
+            .filter(Evaluation::workspace_id.eq(self.id) & Evaluation::status.eq(EvaluationStatus::Processing))
             .exists()
             .await
     }

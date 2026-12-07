@@ -84,9 +84,7 @@ pub async fn destroy(
     user.authorize(AssignmentPolicy::claim, &assignment).await?;
 
     JobListingClaim::query()
-        .filter(
-            JobListingClaim::assignment_id.eq(assignment.id) & JobListingClaim::user_id.eq(user.id),
-        )
+        .filter(JobListingClaim::assignment_id.eq(assignment.id) & JobListingClaim::user_id.eq(user.id))
         .delete()
         .await?;
 

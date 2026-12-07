@@ -1,12 +1,8 @@
 use laravel::auth::policy;
-use laravel::model::{
-    BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model,
-};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{
-    Assignment, Module, ModuleMembership, ModuleMembershipPivot, ModuleMembershipStatus, User,
-};
+use crate::models::{Assignment, Module, ModuleMembership, ModuleMembershipPivot, ModuleMembershipStatus, User};
 
 #[model]
 pub struct ModuleGroup {
