@@ -1,0 +1,17 @@
+pub mod admin_users;
+pub mod auth;
+pub mod home;
+pub mod job_listing_claims;
+pub mod module_assignments;
+pub mod module_groups;
+pub mod module_job_listings;
+pub mod module_members;
+pub mod module_settings;
+pub mod modules;
+pub mod submissions;
+pub mod user_pickers;
+pub mod users;
+pub mod verification;
+pub mod welcome;
+pub mod workspace_evaluations;
+pub mod workspaces;

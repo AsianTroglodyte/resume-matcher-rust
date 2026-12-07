@@ -1,0 +1,99 @@
+{% extends "layouts.dashboard" %}
+
+{% block title %}{{ assignment.title }}{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    <header class="space-y-1">
+        <a href="{{ route('modules::show', module) }}" class="link link-primary text-sm">
+            &larr; Back to {{ module.name }}
+        </a>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold">{{ assignment.title }}</h2>
+                <p class="mt-1 text-sm text-base-content/70">
+                    Due: {{ assignment.due_date|date("%b %-d, %Y %-I:%M %p") if assignment.due_date else 'No due date' }}
+                </p>
+            </div>
+            {% if can_see_all %}
+                <a href="{{ route('module_assignments::edit', module, assignment) }}" class="btn btn-outline btn-sm shrink-0">
+                    Edit assignment
+                </a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if can_see_all %}
+    <div role="tablist" class="tabs tabs-lift">
+        <input type="radio" name="assignment_tabs" role="tab" class="tab" aria-label="Overview" checked="checked" />
+        <div role="tabpanel" class="tab-content space-y-6 bg-base-100 border-base-300 p-6">
+            {% include "dashboard.modules.assignments.partials.overview" %}
+        </div>
+
+        <input type="radio" name="assignment_tabs" role="tab" class="tab" aria-label="Submissions" />
+        <div role="tabpanel" class="tab-content bg-base-100 border-base-300 p-6">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            {% if assignment.job_listing_source != "external" %}
+                            <th>Claimed listing</th>
+                            {% endif %}
+                            <th>Submitted on</th>
+                            <th>Status</th>
+                            <th>Score</th>
+                            <th>Evaluated on</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in submission_rows %}
+                        <tr
+                            {% if row.submission %}
+                                onclick="window.location.href='{{ route('submissions::show', module, assignment, row.submission) }}'"
+                                class="cursor-pointer hover"
+                            {% endif %}
+                        >
+                            <td>
+                                <div class="font-medium">{{ row.user.first_name }} {{ row.user.last_name }}</div>
+                                <div class="text-xs text-base-content/60">{{ row.user.email }}</div>
+                            </td>
+                            {% if assignment.job_listing_source != "external" %}
+                            <td>{{ row.claim_listing_name if row.claim_listing_name else '—' }}</td>
+                            {% endif %}
+                            <td>{{ row.submission.created_at|date("%b %-d, %Y %-I:%M %p") if row.submission else '—' }}</td>
+                            <td>
+                                {% if row.evaluation %}
+                                    <span class="badge badge-sm {{ 'badge-success' if row.evaluation.status == 'completed' else ('badge-error' if row.evaluation.status == 'failed' else 'badge-ghost') }}">
+                                        {{ row.evaluation.status|capitalize }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-sm badge-outline">Not submitted</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.evaluation and row.evaluation.evaluation_data and row.evaluation.evaluation_data.keyword_match is defined and row.evaluation.evaluation_data.keyword_match is not none %}
+                                    {{ row.evaluation.evaluation_data.keyword_match|round(0)|int }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ row.evaluation.updated_at|date("%b %-d, %Y %-I:%M %p") if row.evaluation and row.evaluation.status == "completed" else '—' }}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-base-content/60">No students assigned.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+        {% include "dashboard.modules.assignments.partials.overview" %}
+    {% endif %}
+</section>
+{% endblock %}

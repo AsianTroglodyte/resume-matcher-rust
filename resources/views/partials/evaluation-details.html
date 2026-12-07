@@ -1,0 +1,179 @@
+{% macro render_evaluation(evaluation, poll_url=none, retry_url=none, can_retry=false) %}
+{% set data = evaluation.evaluation_data if evaluation and evaluation.evaluation_data else {} %}
+{% set matched_keywords = data.matched_keywords|default([]) %}
+{% set missing_keywords = data.missing_keywords|default([]) %}
+{% set ai_phrases = data.ai_phrases|default([]) %}
+{% set enrichment = data.enrichment|default(none) %}
+{% set warnings = data.warnings|default([]) %}
+{% set keyword_match = data.keyword_match|default(none) %}
+{% set eval_status = evaluation.status if evaluation else "incomplete" %}
+{% set status_badge = "badge-success" if eval_status == "completed" else ("badge-error" if eval_status == "failed" else "badge-ghost") %}
+
+<div class="space-y-6">
+    <div class="grid gap-6 lg:grid-cols-2">
+        <article class="rounded-box border border-base-300 bg-base-100 p-6">
+            <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+                <h3 class="text-lg font-semibold">Resume</h3>
+                <p class="text-sm text-base-content/70">Extracted resume text.</p>
+            </header>
+            <pre class="max-h-80 overflow-auto whitespace-pre-wrap text-sm leading-relaxed text-base-content/90">{{ evaluation.resume_text if evaluation and evaluation.resume_text else '—' }}</pre>
+        </article>
+
+        <article class="rounded-box border border-base-300 bg-base-100 p-6">
+            <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+                <h3 class="text-lg font-semibold">Job description</h3>
+                <p class="text-sm text-base-content/70">
+                    {% if evaluation and evaluation.job_listing %}
+                        From claimed listing: <span class="font-medium">{{ evaluation.job_listing.name }}</span>
+                    {% else %}
+                        Job context used for this evaluation.
+                    {% endif %}
+                </p>
+            </header>
+            <pre class="max-h-80 overflow-auto whitespace-pre-wrap text-sm leading-relaxed text-base-content/90">{{ evaluation.job_description_text if evaluation and evaluation.job_description_text else 'No job description was provided.' }}</pre>
+        </article>
+    </div>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <header class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-4">
+            <div class="space-y-1">
+                <h3 class="text-lg font-semibold">Evaluation</h3>
+                <p class="text-sm text-base-content/70">Automated feedback for this resume.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="badge badge-md {{ status_badge }}">{{ eval_status|capitalize }}</span>
+                {% if keyword_match is not none %}
+                    <span class="badge badge-outline badge-primary">Keyword match {{ keyword_match|round(0)|int }}%</span>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="space-y-4">
+            {% if not evaluation %}
+                <p class="text-sm text-base-content/60">No evaluation has been recorded for this submission.</p>
+            {% elif eval_status == "processing" %}
+                <div class="flex flex-wrap items-center justify-between gap-3" {% if poll_url %}data-eval-poll-url="{{ poll_url }}"{% endif %}>
+                    <p class="text-sm text-base-content/60">Evaluation in progress. This page updates when it finishes.</p>
+                    <div class="flex items-center gap-2 text-sm text-base-content/60">
+                        <span class="loading loading-spinner loading-xs"></span>
+                        Checking for results…
+                    </div>
+                </div>
+            {% elif eval_status == "failed" %}
+                <div class="flex flex-col gap-3 rounded-box border border-error/30 bg-error/5 p-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-error">Evaluation failed</p>
+                        <p class="mt-1 text-sm text-base-content/80">
+                            {{ evaluation.failure_reason if evaluation.failure_reason else 'Something went wrong while processing this resume.' }}
+                        </p>
+                    </div>
+                    {% if can_retry and retry_url %}
+                        <form method="POST" action="{{ retry_url }}">
+                            {{ csrf_field() }}
+                            <button type="submit" class="btn btn-outline btn-error btn-sm">Retry evaluation</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% else %}
+                {% if warnings|length > 0 %}
+                    <div class="rounded-box border border-warning/40 bg-warning/10 p-4">
+                        <p class="text-sm font-semibold text-warning-content">Review warnings ({{ warnings|length }})</p>
+                        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                            {% for w in warnings %}
+                                <li>{{ w }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if enrichment %}
+                    <div class="rounded-box border border-base-300 bg-base-200/40 p-4 space-y-3">
+                        {% if enrichment.analysis_summary %}
+                            <div>
+                                <p class="text-sm font-semibold">Summary</p>
+                                <p class="mt-1 text-sm text-base-content/80">{{ enrichment.analysis_summary }}</p>
+                            </div>
+                        {% endif %}
+
+                        {% if enrichment.items_to_enrich %}
+                            <div class="space-y-2">
+                                <p class="text-xs font-medium uppercase tracking-wide text-base-content/50">
+                                    Items to strengthen ({{ enrichment.items_to_enrich|length }})
+                                </p>
+                                {% for item in enrichment.items_to_enrich %}
+                                    <div class="rounded-box border border-base-300 bg-base-100 p-3 text-sm">
+                                        <p class="font-medium">{{ item.title }}{% if item.subtitle %} · {{ item.subtitle }}{% endif %}</p>
+                                        {% if item.weakness_reason %}
+                                            <p class="mt-1 text-xs text-base-content/70">{{ item.weakness_reason }}</p>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        {% if enrichment.questions %}
+                            <div>
+                                <p class="text-xs font-medium uppercase tracking-wide text-base-content/50">
+                                    Questions to consider ({{ enrichment.questions|length }})
+                                </p>
+                                <ul class="mt-2 space-y-2 text-sm">
+                                    {% for q in enrichment.questions %}
+                                        <li>
+                                            <p>{{ q.question }}</p>
+                                            {% if q.placeholder %}
+                                                <p class="text-xs text-base-content/60">e.g. {{ q.placeholder }}</p>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if matched_keywords|length > 0 or missing_keywords|length > 0 %}
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="rounded-box border border-base-300 bg-base-100 p-4">
+                            <p class="text-sm font-semibold text-success">Matched keywords ({{ matched_keywords|length }})</p>
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                {% for kw in matched_keywords %}
+                                    <span class="badge badge-success badge-sm">{{ kw }}</span>
+                                {% else %}
+                                    <span class="text-xs text-base-content/60">None</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="rounded-box border border-base-300 bg-base-100 p-4">
+                            <p class="text-sm font-semibold text-warning">Missing keywords ({{ missing_keywords|length }})</p>
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                {% for kw in missing_keywords %}
+                                    <span class="badge badge-warning badge-outline badge-sm">{{ kw }}</span>
+                                {% else %}
+                                    <span class="text-xs text-base-content/60">None</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if ai_phrases|length > 0 %}
+                    <div class="rounded-box border border-base-300 bg-base-200/40 p-4">
+                        <p class="text-sm font-semibold">AI-sounding phrases ({{ ai_phrases|length }})</p>
+                        <ul class="mt-2 space-y-1 text-sm">
+                            {% for hit in ai_phrases %}
+                                <li>
+                                    <span class="font-medium">{{ hit.phrase }}</span>
+                                    {% if hit.suggestion %}
+                                        <span class="text-base-content/60">→ try</span>
+                                        <span class="italic">{{ hit.suggestion }}</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </article>
+</div>
+{% endmacro %}

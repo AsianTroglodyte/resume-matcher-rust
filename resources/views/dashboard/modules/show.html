@@ -1,0 +1,147 @@
+{% extends "layouts.dashboard" %}
+
+{% block title %}{{ module.name }}{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    {% include "partials.module-header" %}
+
+    <div class="grid gap-6 lg:grid-cols-2">
+        <article class="rounded-box border border-base-300 bg-base-100 p-6 space-y-4">
+            <header class="flex items-center justify-between border-b border-base-300 pb-3">
+                <div>
+                    <h3 class="text-lg font-semibold">Assignments</h3>
+                    <p class="text-sm text-base-content/70">Resume evaluation tasks in this module.</p>
+                </div>
+                {% if can_manage %}
+                    <a href="{{ route('module_assignments::create_form', module) }}" class="btn btn-primary btn-sm">
+                        New assignment
+                    </a>
+                {% endif %}
+            </header>
+
+            <div class="space-y-3">
+                {% for assignment in assignments %}
+                <div class="flex flex-row relative justify-between w-full rounded-box border border-base-300 p-3 text-left transition hover:bg-base-200">
+                    <a class="absolute inset-0 z-0" href="{{ route('module_assignments::show', module, assignment) }}"></a>
+                    <div class="flex flex-col justify-between">
+                        <h4 class="font-medium">{{ assignment.title }}</h4>
+                        <p class="mt-2 text-sm text-base-content/70">
+                            Due: {{ assignment.due_date|date("%b %-d, %Y %-I:%M %p") if assignment.due_date else 'No due date' }}
+                        </p>
+                    </div>
+                    {% if can_manage %}
+                    <div class="relative z-10 flex items-center gap-1">
+                        <a href="{{ route('module_assignments::edit', module, assignment) }}" class="btn btn-ghost btn-xs">Edit</a>
+                        <button type="button" class="btn btn-ghost btn-xs text-error" onclick="assignment_delete_modal_{{ assignment.id }}.showModal()">Delete</button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if can_manage %}
+                <dialog id="assignment_delete_modal_{{ assignment.id }}" class="modal">
+                    <div class="modal-box">
+                        <h3 class="text-lg font-bold">Delete Assignment?</h3>
+                        <p class="py-4">This will delete {{ assignment.title }} and any data it contains.</p>
+                        <form method="POST" action="{{ route('module_assignments::destroy', module, assignment) }}" class="flex justify-end gap-2">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="button" class="btn btn-outline" onclick="assignment_delete_modal_{{ assignment.id }}.close()">Cancel</button>
+                            <button type="submit" class="btn btn-error">Delete</button>
+                        </form>
+                    </div>
+                    <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+                </dialog>
+                {% endif %}
+                {% else %}
+                    <p class="text-sm text-base-content/70">No assignments for this module yet.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="rounded-box border border-base-300 bg-base-100 p-6 space-y-4">
+            <header class="flex items-center justify-between border-b border-base-300 pb-3">
+                <div>
+                    <h3 class="text-lg font-semibold">Job listings</h3>
+                    <p class="text-sm text-base-content/70">Module-scoped job descriptions.</p>
+                </div>
+                {% if can_manage %}
+                    <button type="button" class="btn btn-outline btn-sm" onclick="new_listing_modal.showModal()">New listing</button>
+                {% endif %}
+            </header>
+
+            <div class="space-y-3">
+                {% for listing in job_listings %}
+                <div class="rounded-box border border-base-300 p-4 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <h4 class="font-medium">{{ listing.name }}</h4>
+                        {% if can_manage %}
+                        <div class="flex gap-1">
+                            <button type="button" class="btn btn-ghost btn-xs" onclick="edit_listing_{{ listing.id }}.showModal()">Edit</button>
+                            <form method="POST" action="{{ route('module_job_listings::destroy', module, listing) }}">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="btn btn-ghost btn-xs text-error">Delete</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs whitespace-pre-wrap text-base-content/70">{{ listing.description }}</p>
+                </div>
+
+                {% if can_manage %}
+                <dialog id="edit_listing_{{ listing.id }}" class="modal">
+                    <div class="modal-box max-w-lg">
+                        <h3 class="text-lg font-bold">Edit job listing</h3>
+                        <form method="POST" action="{{ route('module_job_listings::update', module, listing) }}" class="mt-4 space-y-4">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="PATCH">
+                            <label class="form-control w-full">
+                                <span class="label-text mb-1">Name</span>
+                                <input type="text" name="name" value="{{ listing.name }}" class="input input-bordered w-full" required minlength="3" />
+                            </label>
+                            <label class="form-control w-full">
+                                <span class="label-text mb-1">Description</span>
+                                <textarea name="description" rows="5" class="textarea textarea-bordered w-full" required>{{ listing.description }}</textarea>
+                            </label>
+                            <div class="modal-action">
+                                <button type="button" class="btn btn-outline" onclick="edit_listing_{{ listing.id }}.close()">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Save</button>
+                            </div>
+                        </form>
+                    </div>
+                    <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+                </dialog>
+                {% endif %}
+                {% else %}
+                    <p class="text-sm text-base-content/70">No job listings available.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+
+    {% if can_manage %}
+    <dialog id="new_listing_modal" class="modal">
+        <div class="modal-box max-w-lg">
+            <h3 class="text-lg font-bold">New job listing</h3>
+            <form method="POST" action="{{ route('module_job_listings::store', module) }}" class="mt-4 space-y-4">
+                {{ csrf_field() }}
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Name</span>
+                    <input type="text" name="name" class="input input-bordered w-full" required minlength="3" />
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Description</span>
+                    <textarea name="description" rows="5" class="textarea textarea-bordered w-full" required></textarea>
+                </label>
+                <div class="modal-action">
+                    <button type="button" class="btn btn-outline" onclick="new_listing_modal.close()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+    </dialog>
+    {% endif %}
+</section>
+{% endblock %}

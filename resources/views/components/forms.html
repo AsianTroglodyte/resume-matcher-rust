@@ -1,0 +1,33 @@
+{% macro form_input(label, name, type="text", id=none, placeholder=none, required=false, autocomplete=none, value=none) %}
+{% set input_id = id if id is not none else name %}
+{% set has_error = error(name) %}
+{% set is_password = type == "password" %}
+<label class="form-control w-full" for="{{ input_id }}">
+    <span class="label-text mb-1">{{ label }}</span>
+    <input
+        type="{{ type }}"
+        name="{{ name }}"
+        id="{{ input_id }}"
+        {% if not is_password %}value="{{ value if value is not none else old(name, '') }}"{% endif %}
+        {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+        {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+        {% if has_error %}aria-invalid="true" aria-describedby="{{ input_id }}-error"{% endif %}
+        {% if required %}required{% endif %}
+        class="input input-bordered w-full {{ 'input-error' if has_error else '' }}"
+    />
+    {% if has_error %}
+        <span id="{{ input_id }}-error" class="label-text-alt mt-1 text-error">{{ error(name) }}</span>
+    {% endif %}
+</label>
+{% endmacro %}
+
+{% macro toast(message, type="warning") %}
+{% if message %}
+{% set alert_class = "alert-success" if type == "success" else ("alert-info" if type == "info" else ("alert-error" if type == "error" else "alert-warning")) %}
+<div class="toast toast-top toast-center z-50 toast-auto-dismiss pointer-events-none">
+    <div role="status" class="alert shadow-lg {{ alert_class }}">
+        <span>{{ message }}</span>
+    </div>
+</div>
+{% endif %}
+{% endmacro %}

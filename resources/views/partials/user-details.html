@@ -1,0 +1,30 @@
+<dl class="grid gap-4 text-sm sm:grid-cols-2">
+    <div>
+        <dt class="font-medium text-base-content/70">First name</dt>
+        <dd class="mt-1">{{ user.first_name }}</dd>
+    </div>
+    <div>
+        <dt class="font-medium text-base-content/70">Last name</dt>
+        <dd class="mt-1">{{ user.last_name }}</dd>
+    </div>
+    <div class="sm:col-span-2">
+        <dt class="font-medium text-base-content/70">Email</dt>
+        <dd class="mt-1">{{ user.email }}</dd>
+    </div>
+    <div>
+        <dt class="font-medium text-base-content/70">Global role</dt>
+        <dd class="mt-1">{{ user.global_role|capitalize }}</dd>
+    </div>
+    <div>
+        <dt class="font-medium text-base-content/70">Email verified</dt>
+        <dd class="mt-1">{{ user.email_verified_at|date("%b %-d, %Y %-I:%M %p") if user.email_verified_at else 'Not verified' }}</dd>
+    </div>
+    <div>
+        <dt class="font-medium text-base-content/70">Member since</dt>
+        <dd class="mt-1">{{ user.created_at|date("%b %-d, %Y %-I:%M %p") if user.created_at else '—' }}</dd>
+    </div>
+    <div>
+        <dt class="font-medium text-base-content/70">Last updated</dt>
+        <dd class="mt-1">{{ user.updated_at|date("%b %-d, %Y %-I:%M %p") if user.updated_at else '—' }}</dd>
+    </div>
+</dl>

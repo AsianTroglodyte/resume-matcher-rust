@@ -1,0 +1,23 @@
+{% extends "layouts.base" %}
+
+{% block title %}Verify Email{% endblock %}
+
+{% block body %}
+<main class="min-h-screen flex items-center justify-center p-6">
+    <section class="card w-full max-w-md bg-base-100 shadow-xl border border-base-300">
+        <div class="card-body gap-4">
+            <h1 class="text-2xl font-bold text-primary">Verify your email</h1>
+            <p class="text-sm text-base-content/70">
+                We sent a verification link to <strong>{{ email }}</strong>. Please check your inbox before continuing.
+            </p>
+            {% if session("message") %}
+                <div class="alert alert-success text-sm">{{ session("message") }}</div>
+            {% endif %}
+            <form method="POST" action="{{ route('verification::resend') }}">
+                {{ csrf_field() }}
+                <button type="submit" class="btn btn-primary w-full">Resend verification email</button>
+            </form>
+        </div>
+    </section>
+</main>
+{% endblock %}

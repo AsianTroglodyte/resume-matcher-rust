@@ -1,0 +1,53 @@
+{% extends "layouts.dashboard" %}
+
+{% block title %}Admin{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    {% include "partials.admin-header" %}
+
+    <div>
+        <p class="mb-4 text-sm text-base-content/70">View and manage platform accounts.</p>
+        <div class="overflow-x-auto rounded-box border border-base-300">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Global role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users.data %}
+                    <tr>
+                        <td>
+                            <a href="{{ route('users::show', user) }}" class="link">
+                                {{ user.first_name }} {{ user.last_name }}
+                            </a>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.global_role }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center text-base-content/70">No users found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if users.links %}
+        <div class="join pt-5">
+            {% for link in users.links %}
+                {% if link.url %}
+                    <a href="{{ link.url }}" class="join-item btn btn-sm {{ 'btn-active' if link.active else '' }}">{{ link.label|safe }}</a>
+                {% else %}
+                    <span class="join-item btn btn-sm btn-disabled">{{ link.label|safe }}</span>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

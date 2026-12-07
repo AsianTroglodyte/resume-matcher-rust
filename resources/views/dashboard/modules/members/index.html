@@ -1,0 +1,96 @@
+{% extends "layouts.dashboard" %}
+{% from "components.forms" import toast %}
+{% from "partials.user-picker" import user_picker %}
+
+{% block title %}Members · {{ module.name }}{% endblock %}
+
+{% block content %}
+{% set can_manage = true %}
+<section class="space-y-6">
+    {% include "partials.module-header" %}
+    {{ toast(session("membership_message"), session("membership_type")|default("info")) }}
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h3 class="text-lg font-semibold">Members</h3>
+            <p class="text-sm text-base-content/70">Manage instructors and students in this module.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="add_members_modal.showModal()">
+            Add Members
+        </button>
+    </div>
+
+    <div class="overflow-x-auto rounded-box border border-base-300">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for member in members %}
+                <tr>
+                    <td>
+                        <a href="{{ route('users::show', member.user) }}" class="link">
+                            {{ member.user.first_name }} {{ member.user.last_name }}
+                        </a>
+                    </td>
+                    <td>{{ member.user.email }}</td>
+                    <td>{{ member.role_in_module|capitalize }}</td>
+                    <td class="text-right">
+                        <form method="POST" action="{{ route('module_members::destroy', module) }}">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <input type="hidden" name="user_id" value="{{ member.user.id }}">
+                            <button type="submit" class="btn btn-outline btn-xs btn-error">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center text-base-content/70">No active members yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <dialog id="add_members_modal" class="modal">
+        <div class="modal-box w-[92vw] max-w-2xl space-y-4">
+            <button type="button" class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" onclick="add_members_modal.close()">×</button>
+            <h3 class="text-xl font-bold text-primary">Add users to {{ module.name }}</h3>
+            <p class="text-sm text-base-content/70">Search by name or email, or import an email list.</p>
+
+            <form method="POST" action="{{ route('module_members::bulk_store', module) }}" enctype="multipart/form-data" class="space-y-4">
+                {{ csrf_field() }}
+                <label class="form-control w-full">
+                    <span class="label-text mb-1 font-medium">Role</span>
+                    <select name="role_in_module" class="select select-bordered w-full">
+                        <option value="student">Student</option>
+                        <option value="instructor">Instructor</option>
+                    </select>
+                </label>
+
+                {{ user_picker(
+                    route('module_members::candidates', module),
+                    route('user_pickers::parse_csv'),
+                    "emails"
+                ) }}
+
+                {% if error("emails") %}
+                    <p class="text-sm text-error">{{ error("emails") }}</p>
+                {% endif %}
+
+                <div class="modal-action">
+                    <button type="button" class="btn btn-outline" onclick="add_members_modal.close()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Selected</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+    </dialog>
+</section>
+{% endblock %}

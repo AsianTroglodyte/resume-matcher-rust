@@ -1,0 +1,158 @@
+{% macro assignment_form(method, action_url, module, job_listings, groups, assignment=none, selected_listing_ids=[], selected_capacities={}, selected_assignees=[]) %}
+<section class="space-y-4">
+    <header class="space-y-1">
+        <a href="{{ route('modules::show', module) }}" class="link link-primary text-sm">&larr; Back to {{ module.name }}</a>
+        <h2 class="text-2xl font-semibold">
+            {{ "Edit Assignment" if method == "PATCH" else "Create Assignment" }}
+        </h2>
+    </header>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <form method="POST" action="{{ action_url }}" class="space-y-6">
+            {{ csrf_field() }}
+            {% if method == "PATCH" %}
+                <input type="hidden" name="_method" value="PATCH">
+                <input type="hidden" name="allow_resubmission" value="0">
+            {% endif %}
+
+            <label class="form-control w-full">
+                <span class="label-text mb-1 font-medium">Title</span>
+                <input
+                    type="text"
+                    name="title"
+                    value="{{ old('title', assignment.title if assignment else '') }}"
+                    class="input input-bordered w-full"
+                    required
+                    minlength="3"
+                />
+                {% if error("title") %}
+                    <span class="label-text-alt mt-1 text-error">{{ error("title") }}</span>
+                {% endif %}
+            </label>
+
+            <label class="form-control w-full">
+                <span class="label-text mb-1 font-medium">Description</span>
+                <textarea name="description" rows="3" class="textarea textarea-bordered w-full">{{ old('description', assignment.description if assignment and assignment.description else '') }}</textarea>
+            </label>
+
+            <div class="space-y-2">
+                <input type="hidden" name="due_date_enabled" value="0">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="due_date_enabled"
+                        value="1"
+                        class="checkbox checkbox-sm"
+                        {% if assignment and assignment.due_date %}checked{% endif %}
+                    />
+                    <span class="text-sm font-medium">Enable due date</span>
+                </label>
+                <input
+                    type="datetime-local"
+                    name="due_date"
+                    value="{{ assignment.due_date|date('%Y-%m-%dT%H:%M') if assignment and assignment.due_date else '' }}"
+                    class="input input-bordered w-full max-w-sm"
+                />
+                {% if error("due_date") %}
+                    <span class="block text-sm text-error">{{ error("due_date") }}</span>
+                {% endif %}
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <label class="form-control w-full">
+                    <span class="label-text mb-1 font-medium">Job listing source</span>
+                    {% set jls = assignment.job_listing_source if assignment else "external" %}
+                    <select name="job_listing_source" class="select select-bordered w-full">
+                        <option value="external" {% if jls == "external" %}selected{% endif %}>External (student pastes JD)</option>
+                        <option value="module" {% if jls == "module" %}selected{% endif %}>Module listings only</option>
+                        <option value="both" {% if jls == "both" %}selected{% endif %}>Both (module listing or paste JD)</option>
+                    </select>
+                </label>
+
+                <label class="form-control w-full">
+                    <span class="label-text mb-1 font-medium">Module listing scope</span>
+                    {% set mjs = assignment.module_job_listing_scope if assignment and assignment.module_job_listing_scope else "all" %}
+                    <select name="module_job_listing_scope" class="select select-bordered w-full">
+                        <option value="all" {% if mjs == "all" %}selected{% endif %}>All module listings</option>
+                        <option value="selected" {% if mjs == "selected" %}selected{% endif %}>Selected listings only</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="space-y-2">
+                <span class="label-text font-medium">Allowed job listings &amp; capacities</span>
+                <div class="space-y-2 rounded-box border border-base-300 p-4">
+                    {% for listing in job_listings %}
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                name="job_listing_ids[]"
+                                value="{{ listing.id }}"
+                                class="checkbox checkbox-sm"
+                                {% if listing.id in selected_listing_ids %}checked{% endif %}
+                            />
+                            <span class="text-sm font-medium">{{ listing.name }}</span>
+                        </label>
+                        <input
+                            type="number"
+                            min="1"
+                            name="job_listing_capacities[{{ listing.id }}]"
+                            value="{{ selected_capacities[listing.id|string]|default('') }}"
+                            placeholder="Unlimited"
+                            class="input input-bordered input-xs w-28"
+                        />
+                    </div>
+                    {% else %}
+                    <p class="text-sm text-base-content/60">No job listings in this module yet.</p>
+                    {% endfor %}
+                </div>
+                {% if error("job_listing_ids") %}
+                    <span class="block text-sm text-error">{{ error("job_listing_ids") }}</span>
+                {% endif %}
+            </div>
+
+            <div class="space-y-3">
+                <span class="label-text font-medium">Assign to</span>
+                {% set scope = assignment.assignee_scope if assignment else "everyone" %}
+                <select name="assignee_scope" class="select select-bordered w-full max-w-sm">
+                    <option value="everyone" {% if scope == "everyone" %}selected{% endif %}>Everyone in module</option>
+                    <option value="group" {% if scope == "group" %}selected{% endif %}>Specific group</option>
+                    <option value="selected" {% if scope == "selected" %}selected{% endif %}>Selected students</option>
+                </select>
+
+                <label class="form-control w-full max-w-sm">
+                    <span class="label-text mb-1 text-xs">Group (if scope is Group)</span>
+                    <select name="module_group_id" class="select select-bordered select-sm w-full">
+                        <option value="">Select a group...</option>
+                        {% for group in groups %}
+                            <option value="{{ group.id }}" {% if assignment and assignment.module_group_id == group.id %}selected{% endif %}>
+                                {{ group.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <div class="space-y-1">
+                    <span class="label-text text-xs">Students (if scope is Selected)</span>
+                    {% from "partials.user-picker" import user_picker %}
+                    {{ user_picker(
+                        route('module_groups::module_student_candidate_search', module),
+                        route('user_pickers::parse_csv'),
+                        "assignee_ids",
+                        module_id=module.id,
+                        preselected=selected_assignees
+                    ) }}
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2 border-t border-base-300 pt-4">
+                <a href="{{ route('modules::show', module) }}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    {{ "Save changes" if method == "PATCH" else "Create" }}
+                </button>
+            </div>
+        </form>
+    </article>
+</section>
+{% endmacro %}

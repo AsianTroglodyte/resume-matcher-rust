@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="lofi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{ vite("resources/css/app.css", "resources/js/app.js") }}
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+</head>
+<body class="min-h-screen bg-base-300">
+    {% block body %}{% endblock %}
+</body>
+</html>

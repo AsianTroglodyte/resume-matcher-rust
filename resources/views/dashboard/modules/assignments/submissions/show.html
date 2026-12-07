@@ -1,0 +1,29 @@
+{% extends "layouts.dashboard" %}
+{% from "partials.evaluation-details" import render_evaluation %}
+
+{% block title %}Submission · {{ assignment.title }}{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    <header class="space-y-1">
+        <a href="{{ route('module_assignments::show', module, assignment) }}" class="link link-primary text-sm">
+            &larr; Back to {{ assignment.title }}
+        </a>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold">Submission by {{ submission.user.first_name }} {{ submission.user.last_name }}</h2>
+                <p class="mt-1 text-sm text-base-content/70">
+                    {{ submission.user.email }} · Submitted {{ submission.created_at|date("%b %-d, %Y %-I:%M %p") }}
+                </p>
+            </div>
+        </div>
+    </header>
+
+    {{ render_evaluation(
+        submission.evaluation,
+        poll_url=route('submissions::status', module, assignment, submission),
+        retry_url=route('submissions::retry', module, assignment, submission),
+        can_retry=can_retry
+    ) }}
+</section>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "layouts.dashboard" %}
+
+{% block title %}Settings · {{ module.name }}{% endblock %}
+
+{% block content %}
+{% set can_manage = true %}
+{% set is_admin = auth_user is defined and auth_user is not none and auth_user.global_role == "admin" %}
+
+<section class="space-y-6">
+    {% include "partials.module-header" %}
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+            <h3 class="text-lg font-semibold">Module settings</h3>
+            <p class="text-sm text-base-content/70">Update the module name or status.</p>
+        </header>
+
+        <form method="POST" action="{{ route('module_settings::update', module) }}" class="flex max-w-xl flex-col gap-5">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="PATCH">
+
+            <label class="form-control w-full">
+                <span class="label-text mb-1 font-medium">Module name</span>
+                <input type="text" name="name" value="{{ old('name', module.name) }}" class="input input-bordered w-full" required minlength="3" />
+                {% if error("name") %}
+                    <span class="label-text-alt mt-1 text-error">{{ error("name") }}</span>
+                {% endif %}
+            </label>
+
+            <label class="form-control w-full">
+                <span class="label-text mb-1 font-medium">Status</span>
+                <select name="status" class="select select-bordered w-full">
+                    <option value="active" {% if module.status == "active" %}selected{% endif %}>Active</option>
+                    <option value="archived" {% if module.status == "archived" %}selected{% endif %}>Archived</option>
+                </select>
+            </label>
+
+            <section class="rounded-box border border-base-300 bg-base-200/40 p-4 text-sm space-y-2">
+                <div>
+                    <p class="text-base-content/70">Created by</p>
+                    <div class="font-medium">{{ module.creator.first_name }} {{ module.creator.last_name }}</div>
+                    <div class="text-base-content/70">{{ module.creator.email }}</div>
+                </div>
+                <div>
+                    <p class="text-base-content/70">Created</p>
+                    <p class="font-medium">{{ module.created_at|date("%b %-d, %Y %-I:%M %p") }}</p>
+                </div>
+                <div>
+                    <p class="text-base-content/70">Last updated</p>
+                    <p class="font-medium">{{ module.updated_at|date("%b %-d, %Y %-I:%M %p") }}</p>
+                </div>
+            </section>
+
+            <div class="flex justify-end border-t border-base-300 pt-4">
+                <button type="submit" class="btn btn-primary">Save changes</button>
+            </div>
+        </form>
+
+        {% if is_admin %}
+        <section class="mt-6 rounded-box border border-error/40 bg-error/5 p-4">
+            <div class="flex flex-col items-start gap-4">
+                <div class="space-y-1">
+                    <h4 class="font-medium text-error">Danger zone</h4>
+                    <p class="text-sm text-base-content/70">Deleting this module removes it from the dashboard and cannot be undone.</p>
+                </div>
+                <button type="button" class="btn btn-error btn-outline btn-sm" onclick="delete_module_{{ module.id }}.showModal()">
+                    Delete module
+                </button>
+            </div>
+
+            <dialog id="delete_module_{{ module.id }}" class="modal">
+                <div class="modal-box w-[92vw] max-w-lg">
+                    <form method="POST" action="{{ route('modules::destroy', module) }}">
+                        {{ csrf_field() }}
+                        <input type="hidden" name="_method" value="DELETE">
+                        <h3 class="text-2xl font-bold text-primary">Delete</h3>
+                        <p class="mt-3 text-sm">
+                            This action will irreversibly delete all data in the module <b>{{ module.name }}</b>.
+                        </p>
+                        <div class="modal-action">
+                            <button type="button" class="btn btn-outline" onclick="delete_module_{{ module.id }}.close()">Cancel</button>
+                            <button type="submit" class="btn btn-error">Delete module</button>
+                        </div>
+                    </form>
+                </div>
+                <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+            </dialog>
+        </section>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

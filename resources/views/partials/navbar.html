@@ -1,0 +1,56 @@
+{% set is_admin = auth_user is defined and auth_user is not none and auth_user.global_role == "admin" %}
+{% set on_workspaces = current_path is defined and current_path is startingwith("/dashboard/workspaces") %}
+{% set on_modules = current_path is defined and current_path is startingwith("/dashboard/modules") %}
+{% set on_admin = current_path is defined and current_path is startingwith("/dashboard/admin") %}
+
+<header class="border-b border-base-300 bg-base-100">
+    <div class="navbar mx-auto max-w-6xl px-2 md:px-4">
+        <div class="navbar-start">
+            <a href="{{ route('workspaces::index') }}" class="btn btn-ghost text-lg font-bold text-primary">
+                Resume Matcher
+            </a>
+        </div>
+
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li>
+                    <a href="{{ route('workspaces::index') }}" class="font-medium {{ 'active' if on_workspaces else '' }}">
+                        Workspaces
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('modules::index') }}" class="font-medium {{ 'active' if on_modules else '' }}">
+                        Modules
+                    </a>
+                </li>
+                {% if is_admin %}
+                <li>
+                    <a href="{{ route('admin_users::index') }}" class="font-medium {{ 'active' if on_admin else '' }}">
+                        Admin
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div class="navbar-end">
+            {% if auth_user is defined and auth_user is not none %}
+            <div class="dropdown dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2" aria-label="User menu">
+                    <span class="hidden sm:inline">{{ auth_user.first_name }} {{ auth_user.last_name }}</span>
+                    <span class="badge badge-ghost badge-sm">{{ auth_user.global_role|capitalize }}</span>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content bg-base-100 rounded-box z-50 mt-3 w-52 border border-base-300 p-2 shadow">
+                    <li><a href="{{ route('users::profile') }}">Profile</a></li>
+                    <li>
+                        <form method="POST" action="{{ route('auth::logout') }}">
+                            {{ csrf_field() }}
+                            <button type="submit" class="w-full text-left text-error">Logout</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</header>

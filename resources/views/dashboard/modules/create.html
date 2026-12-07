@@ -1,0 +1,57 @@
+{% extends "layouts.dashboard" %}
+{% from "partials.user-picker" import user_picker %}
+
+{% block title %}Create Module{% endblock %}
+
+{% block content %}
+<section class="space-y-4">
+    <header class="space-y-1">
+        <a href="{{ route('modules::index') }}" class="link link-primary text-sm">&larr; Back to Modules</a>
+        <h2 class="text-2xl font-semibold">Create Module</h2>
+        <p class="text-sm text-base-content/70">Add a new module and, optionally, its first members. You can add more members later.</p>
+    </header>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <form class="flex max-w-2xl flex-col gap-5" method="POST" action="{{ route('modules::store') }}">
+            {{ csrf_field() }}
+
+            <label class="form-control w-full">
+                <span class="label-text mb-1 font-medium">Module name</span>
+                <input
+                    type="text"
+                    name="name"
+                    value="{{ old('name', '') }}"
+                    class="input input-bordered w-full {{ 'input-error' if error('name') else '' }}"
+                    placeholder="e.g. Resume Workshop"
+                    autocomplete="off"
+                    required
+                />
+                {% if error("name") %}
+                    <span class="label-text-alt mt-1 text-error">{{ error("name") }}</span>
+                {% endif %}
+            </label>
+
+            <div class="space-y-1">
+                <span class="label-text font-medium">Instructors</span>
+                {{ user_picker(route('user_pickers::candidates'), route('user_pickers::parse_csv'), "instructor_ids") }}
+                {% if error("instructor_ids") %}
+                    <span class="block text-sm text-error">{{ error("instructor_ids") }}</span>
+                {% endif %}
+            </div>
+
+            <div class="space-y-1">
+                <span class="label-text font-medium">Students</span>
+                {{ user_picker(route('user_pickers::candidates'), route('user_pickers::parse_csv'), "student_ids") }}
+                {% if error("student_ids") %}
+                    <span class="block text-sm text-error">{{ error("student_ids") }}</span>
+                {% endif %}
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <a href="{{ route('modules::index') }}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">Create Module</button>
+            </div>
+        </form>
+    </article>
+</section>
+{% endblock %}

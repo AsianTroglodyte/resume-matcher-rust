@@ -1,0 +1,51 @@
+{% macro user_picker(search_url, csv_url, field_name="", module_id=none, preselected=[]) %}
+<div
+    class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4"
+    data-user-picker
+    data-search-url="{{ search_url }}"
+    data-csv-url="{{ csv_url }}"
+    data-field-name="{{ field_name }}"
+    {% if module_id %}data-module-id="{{ module_id }}"{% endif %}
+>
+    <div data-picker-hidden-inputs></div>
+    {% for u in preselected %}
+        <span
+            class="hidden"
+            data-preselected-user
+            data-user-id="{{ u.id }}"
+            data-first-name="{{ u.first_name }}"
+            data-last-name="{{ u.last_name }}"
+            data-email="{{ u.email }}"
+        ></span>
+    {% endfor %}
+
+    <div class="flex flex-wrap gap-2" data-picker-selected></div>
+
+    <label class="form-control w-full">
+        <span class="label-text mb-1 text-xs font-medium">Search by name or email</span>
+        <input
+            type="search"
+            class="input input-bordered input-sm w-full"
+            placeholder="Start typing a name or email..."
+            autocomplete="off"
+            data-picker-search
+        />
+    </label>
+    <div class="max-h-44 overflow-y-auto divide-y divide-base-200" data-picker-results></div>
+
+    <details class="rounded-box border border-base-200 bg-base-200/30 p-3">
+        <summary class="cursor-pointer text-xs font-medium">Or import email list (paste / CSV)</summary>
+        <div class="mt-3 space-y-2">
+            <textarea
+                rows="3"
+                class="textarea textarea-bordered textarea-sm w-full"
+                placeholder="Paste one email per line (optional 'email' header)"
+                data-picker-csv-text
+            ></textarea>
+            <input type="file" accept=".csv,.txt" class="file-input file-input-bordered file-input-xs w-full" data-picker-csv-file />
+            <p class="hidden text-xs text-error" data-picker-error></p>
+            <button type="button" class="btn btn-outline btn-xs" data-picker-csv-import>Import list</button>
+        </div>
+    </details>
+</div>
+{% endmacro %}

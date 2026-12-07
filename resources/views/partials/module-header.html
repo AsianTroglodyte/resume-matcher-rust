@@ -1,0 +1,33 @@
+{% set on_overview = current_path == ("/dashboard/modules/" ~ module.id) %}
+{% set on_members = "/members" in current_path %}
+{% set on_groups = "/groups" in current_path %}
+{% set on_settings = "/settings" in current_path %}
+
+<header class="space-y-4 border-b border-base-300 pb-4">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <a href="{{ route('modules::index') }}" class="link link-primary text-sm">&larr; Back to Modules</a>
+            <h2 class="mt-1 text-2xl font-semibold">{{ module.name }}</h2>
+            <p class="text-sm text-base-content/70">Status: {{ module.status|capitalize }}</p>
+        </div>
+    </div>
+
+    <nav aria-label="Module sections">
+        <div role="tablist" class="tabs tabs-border">
+            <a role="tab" href="{{ route('modules::show', module) }}" class="tab {{ 'tab-active' if on_overview else '' }}">
+                Overview
+            </a>
+            {% if can_manage is defined and can_manage %}
+            <a role="tab" href="{{ route('module_members::index', module) }}" class="tab {{ 'tab-active' if on_members else '' }}">
+                Members
+            </a>
+            <a role="tab" href="{{ route('module_groups::index', module) }}" class="tab {{ 'tab-active' if on_groups else '' }}">
+                Groups
+            </a>
+            <a role="tab" href="{{ route('module_settings::index', module) }}" class="tab {{ 'tab-active' if on_settings else '' }}">
+                Settings
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+</header>

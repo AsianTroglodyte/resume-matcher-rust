@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@source '../views/**/*.html';
+@source '../js/**/*.js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@plugin "daisyui" {
+    themes: light --default, dark --prefersdark, lofi;
+};
+
+:root {
+    --page-scroll-gutter: stable;
+    --page-has-scroll: 1;
+    scrollbar-gutter: stable;
+}
+
+@layer base {
+    html {
+        scrollbar-gutter: stable;
+    }
+}
+
+@layer utilities {
+    @keyframes toast-auto-dismiss {
+        0%,
+        70% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
+            visibility: hidden;
+        }
+    }
+
+    .toast-auto-dismiss {
+        animation: toast-auto-dismiss 3s ease forwards;
+    }
+
+    .badge-success {
+        --badge-fg: #000;
+    }
+}

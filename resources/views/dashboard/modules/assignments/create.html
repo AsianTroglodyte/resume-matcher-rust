@@ -1,0 +1,8 @@
+{% extends "layouts.dashboard" %}
+{% from "partials.assignment-form" import assignment_form %}
+
+{% block title %}Create Assignment{% endblock %}
+
+{% block content %}
+{{ assignment_form("POST", route('module_assignments::store', module), module, job_listings, groups) }}
+{% endblock %}

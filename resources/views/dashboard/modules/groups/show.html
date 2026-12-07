@@ -1,0 +1,82 @@
+{% extends "layouts.dashboard" %}
+{% from "components.forms" import toast %}
+{% from "partials.user-picker" import user_picker %}
+
+{% block title %}{{ group.name }} · {{ module.name }}{% endblock %}
+
+{% block content %}
+{% set can_manage = true %}
+<section class="space-y-6">
+    {% include "partials.module-header" %}
+    {{ toast(session("group_status_message"), session("group_status_type")|default("info")) }}
+
+    <header class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <a href="{{ route('module_groups::index', module) }}" class="link link-primary text-sm">&larr; Back to Groups</a>
+            <h3 class="mt-1 text-xl font-semibold">{{ group.name }}</h3>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="add_group_members_modal.showModal()">
+            Add Students
+        </button>
+    </header>
+
+    <div class="overflow-x-auto rounded-box border border-base-300">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for member in members %}
+                <tr>
+                    <td>
+                        <a href="{{ route('users::show', member) }}" class="link">
+                            {{ member.first_name }} {{ member.last_name }}
+                        </a>
+                    </td>
+                    <td>{{ member.email }}</td>
+                    <td class="text-right">
+                        <form method="POST" action="{{ route('module_groups::remove_member', module, group) }}">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <input type="hidden" name="user_id" value="{{ member.id }}">
+                            <button type="submit" class="btn btn-outline btn-xs btn-error">Remove from group</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="text-center text-base-content/70">No students in this group yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <dialog id="add_group_members_modal" class="modal">
+        <div class="modal-box w-[92vw] max-w-2xl space-y-4">
+            <button type="button" class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" onclick="add_group_members_modal.close()">×</button>
+            <h3 class="text-xl font-bold text-primary">Add students to {{ group.name }}</h3>
+            <p class="text-sm text-base-content/70">Only students in this module are listed. Students already in another group will be moved.</p>
+
+            <form method="POST" action="{{ route('module_groups::add_members', module, group) }}" enctype="multipart/form-data" class="space-y-4">
+                {{ csrf_field() }}
+                {{ user_picker(
+                    route('module_groups::group_candidates', module, group),
+                    route('user_pickers::parse_csv'),
+                    "emails",
+                    module_id=module.id
+                ) }}
+                <div class="modal-action">
+                    <button type="button" class="btn btn-outline" onclick="add_group_members_modal.close()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Selected</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+    </dialog>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "layouts.dashboard" %}
+{% from "partials.evaluation-details" import render_evaluation %}
+
+{% block title %}Evaluation · {{ workspace.name }}{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    <header class="space-y-1">
+        <a href="{{ route('workspaces::show', workspace) }}" class="link link-primary text-sm">
+            &larr; Back to {{ workspace.name }}
+        </a>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold">Practice evaluation</h2>
+                <p class="mt-1 text-sm text-base-content/70">
+                    {{ evaluation.created_at|date("%a, %b %-d, %Y %-I:%M %p") }} · {{ workspace.name }}
+                </p>
+            </div>
+            <span class="badge badge-lg {{ 'badge-success' if evaluation.status == 'completed' else ('badge-error' if evaluation.status == 'failed' else 'badge-ghost') }} shrink-0">
+                {{ evaluation.status|capitalize }}
+            </span>
+        </div>
+    </header>
+
+    {{ render_evaluation(
+        evaluation,
+        poll_url=route('workspace_evaluations::status', workspace, evaluation),
+        retry_url=route('workspace_evaluations::retry', workspace, evaluation),
+        can_retry=true
+    ) }}
+</section>
+{% endblock %}

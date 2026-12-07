@@ -1,0 +1,59 @@
+{% extends "layouts.dashboard" %}
+{% from "components.forms" import form_input, toast %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+    {{ toast(session("profile_notice_message"), session("profile_notice_type")|default("info")) }}
+
+    <header class="space-y-1">
+        <h2 class="text-2xl font-semibold">Profile</h2>
+        <p class="text-sm text-base-content/70">Manage your account details and password.</p>
+    </header>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+            <h3 class="text-lg font-semibold">Name</h3>
+            <p class="text-sm text-base-content/70">Update your display name.</p>
+        </header>
+
+        <form method="POST" action="{{ route('users::update_name') }}" class="flex max-w-md flex-col gap-5">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="PATCH">
+            {{ form_input("First name", "first_name", value=user.first_name, required=true) }}
+            {{ form_input("Last name", "last_name", value=user.last_name, required=true) }}
+            <div>
+                <button type="submit" class="btn btn-primary">Update name</button>
+            </div>
+        </form>
+    </article>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+            <h3 class="text-lg font-semibold">{{ user.first_name }} {{ user.last_name }}</h3>
+            <p class="text-sm text-base-content/70">{{ user.email }}</p>
+        </header>
+
+        {% include "partials.user-details" %}
+    </article>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+            <h3 class="text-lg font-semibold">Password</h3>
+            <p class="text-sm text-base-content/70">Change the password you use to sign in.</p>
+        </header>
+
+        <form method="POST" action="{{ route('users::update_password') }}" class="flex max-w-md flex-col gap-5">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="PATCH">
+            {{ form_input("Current password", "current_password", type="password", autocomplete="current-password", required=true) }}
+            {{ form_input("New password", "new_password", type="password", autocomplete="new-password", required=true) }}
+            {{ form_input("Confirm new password", "new_password_confirmation", type="password", autocomplete="new-password", required=true) }}
+            <div>
+                <button type="submit" class="btn btn-primary">Update password</button>
+            </div>
+        </form>
+    </article>
+</section>
+{% endblock %}

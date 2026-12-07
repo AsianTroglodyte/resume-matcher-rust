@@ -1,0 +1,18 @@
+{% extends "layouts.dashboard" %}
+{% from "partials.assignment-form" import assignment_form %}
+
+{% block title %}Edit Assignment{% endblock %}
+
+{% block content %}
+{{ assignment_form(
+    "PATCH",
+    route('module_assignments::update_assignment', module, assignment),
+    module,
+    job_listings,
+    groups,
+    assignment=assignment,
+    selected_listing_ids=selected_listing_ids,
+    selected_capacities=selected_capacities,
+    selected_assignees=selected_assignees
+) }}
+{% endblock %}
