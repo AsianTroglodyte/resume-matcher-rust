@@ -117,6 +117,19 @@ resource nsgApp 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
         }
       }
       {
+        name: 'AllowSshFromBastionPlatform'
+        properties: {
+          protocol: 'Tcp'
+          sourcePortRange: '*'
+          destinationPortRange: '22'
+          sourceAddressPrefix: 'AzureLoadBalancer'
+          destinationAddressPrefix: '10.0.2.0/24'
+          access: 'Allow'
+          priority: 125
+          direction: 'Inbound'
+        }
+      }
+      {
         name: 'DenyAllOtherInbound'
         properties: {
           protocol: '*'
