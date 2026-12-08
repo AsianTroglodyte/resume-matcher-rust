@@ -70,6 +70,9 @@ param enableLocks bool = false
 @description('Application version tag reported by /api/version (AUT-7).')
 param appVersion string = 'init'
 
+@description('Set false when updating existing VMs whose immutable osProfile.customData was written on initial creation.')
+param includeCustomData bool = true
+
 var commonTags = {
   Project: 'resume-matcher'
   Environment: environment
@@ -158,6 +161,7 @@ module compute 'modules/compute.bicep' = {
     storageAccountName: storage.outputs.storageAccountName
     appUrl: publicUrl
     appVersion: appVersion
+    includeCustomData: includeCustomData
     tags: commonTags
   }
 }

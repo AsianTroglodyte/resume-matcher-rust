@@ -92,11 +92,16 @@ jobs:
               run: |
                   RUNNER_IP="$(curl -fsS https://api.ipify.org)"
                   az group show --name "${AZURE_RG}" >/dev/null 2>&1 || az group create --name "${AZURE_RG}" --location eastus
+                  INCLUDE_CUSTOM_DATA="true"
+                  if az vm show --resource-group "${AZURE_RG}" --name "vm-rm-stg-app-01" >/dev/null 2>&1; then
+                    INCLUDE_CUSTOM_DATA="false"
+                  fi
                   az deployment group create \
                     --resource-group "${AZURE_RG}" \
                     --template-file infra/main.bicep \
                     --parameters infra/params/staging.bicepparam \
                     --parameters appVersion="init" \
+                    --parameters includeCustomData="${INCLUDE_CUSTOM_DATA}" \
                     --parameters allowedStorageIps="['${RUNNER_IP}']"
                   az storage container create \
                     --auth-mode login \
@@ -155,10 +160,15 @@ jobs:
               run: |
                   RUNNER_IP="$(curl -fsS https://api.ipify.org)"
                   az bicep build --file infra/main.bicep
+                  INCLUDE_CUSTOM_DATA="true"
+                  if az vm show --resource-group "${AZURE_RG}" --name "vm-rm-prod-app-01" >/dev/null 2>&1; then
+                    INCLUDE_CUSTOM_DATA="false"
+                  fi
                   az deployment group create \
                     --resource-group "${AZURE_RG}" \
                     --template-file infra/main.bicep \
                     --parameters infra/params/prod.bicepparam \
+                    --parameters includeCustomData="${INCLUDE_CUSTOM_DATA}" \
                     --parameters allowedStorageIps="['${RUNNER_IP}']"
 
             - name: Upload Release Artifact to Private Blob Storage

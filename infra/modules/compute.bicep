@@ -11,6 +11,7 @@ param keyVaultName string
 param storageAccountName string
 param appUrl string
 param appVersion string = 'init'
+param includeCustomData bool = true
 param tags object
 
 var zones = ['1', '2']
@@ -100,30 +101,32 @@ resource vms 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0,
         deleteOption: 'Delete'
       }
     }
-    osProfile: {
-      computerName: 'vm-rm-${environment}-app-0${i + 1}'
-      adminUsername: adminUsername
-      customData: base64(renderedCloudInit)
-      linuxConfiguration: {
-        disablePasswordAuthentication: true
-        provisionVMAgent: true
-        patchSettings: {
-          patchMode: 'AutomaticByPlatform'
-          assessmentMode: 'AutomaticByPlatform'
-          automaticByPlatformSettings: {
-            bypassPlatformSafetyChecksOnUserSchedule: true
+    osProfile: union(
+      {
+        computerName: 'vm-rm-${environment}-app-0${i + 1}'
+        adminUsername: adminUsername
+        linuxConfiguration: {
+          disablePasswordAuthentication: true
+          provisionVMAgent: true
+          patchSettings: {
+            patchMode: 'AutomaticByPlatform'
+            assessmentMode: 'AutomaticByPlatform'
+            automaticByPlatformSettings: {
+              bypassPlatformSafetyChecksOnUserSchedule: true
+            }
+          }
+          ssh: {
+            publicKeys: [
+              {
+                path: '/home/${adminUsername}/.ssh/authorized_keys'
+                keyData: sshPublicKey
+              }
+            ]
           }
         }
-        ssh: {
-          publicKeys: [
-            {
-              path: '/home/${adminUsername}/.ssh/authorized_keys'
-              keyData: sshPublicKey
-            }
-          ]
-        }
-      }
-    }
+      },
+      includeCustomData ? { customData: base64(renderedCloudInit) } : {}
+    )
     networkProfile: {
       networkInterfaces: [
         {
