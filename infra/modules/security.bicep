@@ -84,11 +84,11 @@ resource secretDbUrl 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   }
 }
 
-resource secretOpenAiKey 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+resource secretOpenAiKey 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(openaiApiKey)) {
   parent: keyVault
   name: 'openai-api-key'
   properties: {
-    value: empty(openaiApiKey) ? 'PLACEHOLDER_SET_IN_KEY_VAULT' : openaiApiKey
+    value: openaiApiKey
   }
 }
 

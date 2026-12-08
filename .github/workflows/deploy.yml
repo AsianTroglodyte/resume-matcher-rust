@@ -70,6 +70,10 @@ jobs:
         env:
             AZURE_RG: ${{ vars.AZURE_STAGING_RG || 'rg-rm-stg-eus' }}
             STORAGE_ACCOUNT: ${{ vars.AZURE_STAGING_STORAGE || 'strmresumesstg01' }}
+            PG_ADMIN_PASSWORD: ${{ secrets.PG_ADMIN_PASSWORD }}
+            LARAVEL_APP_KEY: ${{ secrets.LARAVEL_APP_KEY }}
+            VM_SSH_PUBLIC_KEY: ${{ secrets.VM_SSH_PUBLIC_KEY }}
+            AZURE_DEPLOYER_OBJECT_ID: ${{ secrets.AZURE_DEPLOYER_OBJECT_ID }}
         steps:
             - uses: actions/checkout@v7
             - uses: actions/download-artifact@v4
@@ -86,19 +90,39 @@ jobs:
 
             - name: Deploy Staging Infrastructure & Smoke Check
               run: |
-                  az group create --name "${AZURE_RG}" --location eastus
+                  RUNNER_IP="$(curl -fsS https://api.ipify.org)"
+                  az group show --name "${AZURE_RG}" >/dev/null 2>&1 || az group create --name "${AZURE_RG}" --location eastus
                   az deployment group create \
                     --resource-group "${AZURE_RG}" \
                     --template-file infra/main.bicep \
                     --parameters infra/params/staging.bicepparam \
-                    --parameters appVersion="${GITHUB_SHA::7}"
-                  az storage blob upload \
+                    --parameters appVersion="${GITHUB_SHA::7}" \
+                    --parameters allowedStorageIps="['${RUNNER_IP}']"
+                  az storage container create \
                     --auth-mode login \
                     --account-name "${STORAGE_ACCOUNT}" \
-                    --container-name releases \
-                    --name "release-${GITHUB_SHA::7}.tar.gz" \
-                    --file /tmp/release.tar.gz \
-                    --overwrite
+                    --name releases >/dev/null 2>&1 || true
+                  for i in 1 2 3 4 5; do
+                    if az storage blob upload \
+                      --auth-mode login \
+                      --account-name "${STORAGE_ACCOUNT}" \
+                      --container-name releases \
+                      --name "release-${GITHUB_SHA::7}.tar.gz" \
+                      --file /tmp/release.tar.gz \
+                      --overwrite; then
+                      break
+                    fi
+                    sleep 10
+                  done
+
+            - name: Revoke Runner IP from Staging Storage Firewall
+              if: always()
+              run: |
+                  RUNNER_IP="$(curl -fsS https://api.ipify.org)"
+                  az storage account network-rule remove \
+                    --resource-group "${AZURE_RG}" \
+                    --account-name "${STORAGE_ACCOUNT}" \
+                    --ip-address "${RUNNER_IP}" >/dev/null 2>&1 || true
 
     deploy_prod:
         name: Rolling Promote to Production (AUT-3 / AUT-4 / AUT-6 / AUT-7)
@@ -109,6 +133,10 @@ jobs:
         env:
             AZURE_RG: ${{ vars.AZURE_RG || 'rg-rm-prod-eus' }}
             STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT || 'strmresumesprod01' }}
+            PG_ADMIN_PASSWORD: ${{ secrets.PG_ADMIN_PASSWORD }}
+            LARAVEL_APP_KEY: ${{ secrets.LARAVEL_APP_KEY }}
+            VM_SSH_PUBLIC_KEY: ${{ secrets.VM_SSH_PUBLIC_KEY }}
+            AZURE_DEPLOYER_OBJECT_ID: ${{ secrets.AZURE_DEPLOYER_OBJECT_ID }}
         steps:
             - uses: actions/checkout@v7
             - uses: actions/download-artifact@v4
@@ -125,22 +153,42 @@ jobs:
 
             - name: Validate and Apply Production Bicep (AUT-1)
               run: |
+                  RUNNER_IP="$(curl -fsS https://api.ipify.org)"
                   az bicep build --file infra/main.bicep
                   az deployment group create \
                     --resource-group "${AZURE_RG}" \
                     --template-file infra/main.bicep \
                     --parameters infra/params/prod.bicepparam \
-                    --parameters appVersion="${GITHUB_SHA::7}"
+                    --parameters appVersion="${GITHUB_SHA::7}" \
+                    --parameters allowedStorageIps="['${RUNNER_IP}']"
 
             - name: Upload Release Artifact to Private Blob Storage
               run: |
-                  az storage blob upload \
+                  az storage container create \
                     --auth-mode login \
                     --account-name "${STORAGE_ACCOUNT}" \
-                    --container-name releases \
-                    --name "release-${GITHUB_SHA::7}.tar.gz" \
-                    --file /tmp/release.tar.gz \
-                    --overwrite
+                    --name releases >/dev/null 2>&1 || true
+                  for i in 1 2 3 4 5; do
+                    if az storage blob upload \
+                      --auth-mode login \
+                      --account-name "${STORAGE_ACCOUNT}" \
+                      --container-name releases \
+                      --name "release-${GITHUB_SHA::7}.tar.gz" \
+                      --file /tmp/release.tar.gz \
+                      --overwrite; then
+                      break
+                    fi
+                    sleep 10
+                  done
+
+            - name: Revoke Runner IP from Production Storage Firewall
+              if: always()
+              run: |
+                  RUNNER_IP="$(curl -fsS https://api.ipify.org)"
+                  az storage account network-rule remove \
+                    --resource-group "${AZURE_RG}" \
+                    --account-name "${STORAGE_ACCOUNT}" \
+                    --ip-address "${RUNNER_IP}" >/dev/null 2>&1 || true
 
             - name: Rolling Update VM 1 then VM 2 with Health Check & Rollback
               run: |
