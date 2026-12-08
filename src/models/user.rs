@@ -16,6 +16,7 @@ pub struct User {
     pub first_name: String,
     pub last_name: String,
     pub email: String,
+    pub google_sub: Option<String>,
     #[default]
     pub global_role: GlobalRole,
     pub email_verified_at: Option<Timestamp>,
@@ -133,6 +134,7 @@ impl UserFactory {
             first_name: fake.first_name(),
             last_name: fake.last_name(),
             email: fake.unique().email(),
+            google_sub: None::<String>,
             global_role: GlobalRole::User,
             email_verified_at: laravel::now(),
             password: "password",

@@ -35,6 +35,8 @@ APP_KEY="$(get_secret app-key)"
 DATABASE_URL="$(get_secret db-url)"
 OPENAI_API_KEY="$(get_secret openai-api-key || true)"
 TAILSCALE_AUTH_KEY="$(get_secret tailscale-auth-key 2>/dev/null || true)"
+GOOGLE_CLIENT_ID="$(get_secret google-client-id 2>/dev/null || true)"
+GOOGLE_CLIENT_SECRET="$(get_secret google-client-secret 2>/dev/null || true)"
 
 mkdir -p "${RUNTIME_DIR}"
 umask 077
@@ -69,6 +71,12 @@ fi
 
 if [[ -n "${TAILSCALE_AUTH_KEY}" ]]; then
     echo "TAILSCALE_AUTH_KEY=${TAILSCALE_AUTH_KEY}" >> "${RUNTIME_ENV}"
+fi
+
+if [[ -n "${GOOGLE_CLIENT_ID}" && -n "${GOOGLE_CLIENT_SECRET}" ]]; then
+    echo "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}" >> "${RUNTIME_ENV}"
+    echo "GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}" >> "${RUNTIME_ENV}"
+    echo "GOOGLE_REDIRECT_URI=${APP_URL%/}/auth/google/callback" >> "${RUNTIME_ENV}"
 fi
 
 chmod 0600 "${RUNTIME_ENV}"

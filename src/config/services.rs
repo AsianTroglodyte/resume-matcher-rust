@@ -30,3 +30,13 @@ pub struct AppRelease {
     #[env("APP_VERSION", default = "dev")]
     pub version: String,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct GoogleOAuth {
+    #[env("GOOGLE_CLIENT_ID", default = "")]
+    pub client_id: String,
+    #[env("GOOGLE_CLIENT_SECRET", default = "")]
+    pub client_secret: String,
+    #[env("GOOGLE_REDIRECT_URI", default = "")]
+    pub redirect_uri: String,
+}

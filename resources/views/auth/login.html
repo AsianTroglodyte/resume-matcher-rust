@@ -1,5 +1,5 @@
 {% extends "layouts.base" %}
-{% from "components.forms" import form_input %}
+{% from "components.forms" import auth_error_alert, form_input, google_oauth_button %}
 
 {% block title %}Login{% endblock %}
 
@@ -13,6 +13,8 @@
                 <p class="text-sm text-base-content/70">Sign in to continue evaluating resumes.</p>
             </header>
 
+            {{ auth_error_alert() }}
+
             <form method="POST" action="{{ route('auth::login') }}" class="flex flex-col gap-5">
                 {{ csrf_field() }}
                 {{ form_input("Email", "email", type="email", autocomplete="email", placeholder="you@example.com", required=true) }}
@@ -20,6 +22,8 @@
 
                 <button type="submit" class="btn btn-primary w-full">Login</button>
             </form>
+
+            {{ google_oauth_button(google_oauth_enabled) }}
 
             <p class="text-sm text-base-content/70 text-center">
                 Don't have an account?

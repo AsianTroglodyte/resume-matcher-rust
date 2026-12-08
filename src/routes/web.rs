@@ -16,6 +16,8 @@ pub fn routes(route: &mut Router) {
         route.post("/register", auth::register);
         route.get("/login", auth::show_login);
         route.post("/login", auth::login);
+        route.get("/auth/google/redirect", auth::google_redirect);
+        route.get("/auth/google/callback", auth::google_callback);
     });
 
     route.middleware(Authenticate).group(|route| {
