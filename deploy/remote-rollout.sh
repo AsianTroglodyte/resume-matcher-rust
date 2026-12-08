@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BLOB_URL="$1"
-APP_VERSION="$2"
+RELEASE_VERSION="$2"
 MIGRATE_FLAG="${3:-}"
 
 source /etc/resume-matcher/bootstrap.env
@@ -13,7 +13,7 @@ mkdir -p /opt/resume-matcher/app
 tar xzf /tmp/release.tar.gz -C /opt/resume-matcher/app
 
 sed -i '/^APP_VERSION=/d' /etc/resume-matcher/bootstrap.env
-echo "APP_VERSION=${APP_VERSION}" >> /etc/resume-matcher/bootstrap.env
+echo "APP_VERSION=${RELEASE_VERSION}" >> /etc/resume-matcher/bootstrap.env
 
 if ! bash /opt/resume-matcher/app/deploy/setup-vm.sh --prebuilt ${MIGRATE_FLAG}; then
     echo "Deployment health check failed, rolling back..." >&2
