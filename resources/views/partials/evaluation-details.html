@@ -134,7 +134,7 @@
                 {% if matched_keywords|length > 0 or missing_keywords|length > 0 %}
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="rounded-box border border-base-300 bg-base-100 p-4">
-                            <p class="text-sm font-semibold text-success">Matched keywords ({{ matched_keywords|length }})</p>
+                            <p class="text-sm font-semibold text-black">Matched keywords ({{ matched_keywords|length }})</p>
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 {% for kw in matched_keywords %}
                                     <span class="badge badge-success badge-sm">{{ kw }}</span>
@@ -144,7 +144,7 @@
                             </div>
                         </div>
                         <div class="rounded-box border border-base-300 bg-base-100 p-4">
-                            <p class="text-sm font-semibold text-warning">Missing keywords ({{ missing_keywords|length }})</p>
+                            <p class="text-sm font-semibold text-black">Missing keywords ({{ missing_keywords|length }})</p>
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 {% for kw in missing_keywords %}
                                     <span class="badge badge-warning badge-outline badge-sm">{{ kw }}</span>
