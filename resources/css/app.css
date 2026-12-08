@@ -43,7 +43,8 @@
         animation: toast-auto-dismiss 3s ease forwards;
     }
 
-    .badge-success {
+    .badge-success,
+    .badge-warning {
         --badge-fg: #000;
     }
 }
