@@ -10,6 +10,7 @@ param identityClientId string
 param keyVaultName string
 param storageAccountName string
 param appUrl string
+param appVersion string = 'init'
 param tags object
 
 var zones = ['1', '2']
@@ -24,20 +25,24 @@ write_files:
       AZURE_STORAGE_CONTAINER=resumes
       AZURE_CLIENT_ID=__CLIENT_ID__
       APP_URL=__APP_URL__
-      APP_VERSION=init
+      APP_VERSION=__APP_VERSION__
 '''
 var renderedCloudInit = replace(
   replace(
     replace(
-      replace(cloudInit, '__KEY_VAULT_NAME__', keyVaultName),
-      '__STORAGE_ACCOUNT__',
-      storageAccountName
+      replace(
+        replace(cloudInit, '__KEY_VAULT_NAME__', keyVaultName),
+        '__STORAGE_ACCOUNT__',
+        storageAccountName
+      ),
+      '__CLIENT_ID__',
+      identityClientId
     ),
-    '__CLIENT_ID__',
-    identityClientId
+    '__APP_URL__',
+    appUrl
   ),
-  '__APP_URL__',
-  appUrl
+  '__APP_VERSION__',
+  appVersion
 )
 
 resource nics 'Microsoft.Network/networkInterfaces@2024-05-01' = [for i in range(0, 2): {

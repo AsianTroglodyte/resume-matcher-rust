@@ -96,7 +96,7 @@ jobs:
                     --resource-group "${AZURE_RG}" \
                     --template-file infra/main.bicep \
                     --parameters infra/params/staging.bicepparam \
-                    --parameters appVersion="${GITHUB_SHA::7}" \
+                    --parameters appVersion="init" \
                     --parameters allowedStorageIps="['${RUNNER_IP}']"
                   az storage container create \
                     --auth-mode login \
@@ -159,7 +159,6 @@ jobs:
                     --resource-group "${AZURE_RG}" \
                     --template-file infra/main.bicep \
                     --parameters infra/params/prod.bicepparam \
-                    --parameters appVersion="${GITHUB_SHA::7}" \
                     --parameters allowedStorageIps="['${RUNNER_IP}']"
 
             - name: Upload Release Artifact to Private Blob Storage

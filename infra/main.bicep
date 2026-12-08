@@ -157,6 +157,7 @@ module compute 'modules/compute.bicep' = {
     keyVaultName: security.outputs.keyVaultName
     storageAccountName: storage.outputs.storageAccountName
     appUrl: publicUrl
+    appVersion: appVersion
     tags: commonTags
   }
 }
@@ -201,4 +202,3 @@ output keyVaultName string = security.outputs.keyVaultName
 output storageAccountName string = storage.outputs.storageAccountName
 output postgresFqdn string = postgres.outputs.serverFqdn
 output identityClientId string = security.outputs.identityClientId
-output requestedAppVersion string = appVersion
