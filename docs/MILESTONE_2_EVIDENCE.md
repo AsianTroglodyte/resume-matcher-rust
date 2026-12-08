@@ -46,7 +46,7 @@ Release tag: **`v1.0.0`**
 ## 3. Identity, Secrets, Encryption & Governance (`SEC-2` to `SEC-9`)
 
 - **`SEC-2` Encryption at Rest & Transit:** Azure Storage SSE + TLS 1.2+ + `allowSharedKeyAccess: false`; PostgreSQL SSE + `sslmode=require`; OS disk SSE; HTTPS TLS 1.2/1.3 edge.
-- **`SEC-3` Key Vault & Managed Identity:** `kv-rm-prod-eus01` (RBAC + soft delete + purge protection) holds `app-key`, `db-url`, and `openai-api-key`. User-assigned identity `id-rm-app-prod-eus` fetches secrets via IMDS at service start into `tmpfs` (`/run/resume-matcher/app.env`, mode `0600`) and accesses `strmresumesprod01` (`Standard_GRS`, private `snet-app` VNet firewall) with Entra RBAC tokens (`src/support/resume_storage.rs`).
+- **`SEC-3` Key Vault & Managed Identity:** `kv-rm-prod-eus01` (RBAC + soft delete + purge protection) holds `app-key`, `db-url`, `openai-api-key`, `google-client-id`, and `google-client-secret` (plus optional `tailscale-auth-key`). User-assigned identity `id-rm-app-prod-eus` fetches secrets via IMDS at service start into `tmpfs` (`/run/resume-matcher/app.env`, mode `0600`) and accesses `strmresumesprod01` (`Standard_GRS`, private `snet-app` VNet firewall) with Entra RBAC tokens (`src/support/resume_storage.rs`).
 - **`SEC-4` / `SEC-5` / `SEC-6` RBAC & Account Lifecycle:**
   - Single `Owner`: `kswansi2002_gmail.com#EXT#@kswansi2002gmail.onmicrosoft.com`.
   - Least-privilege groups/principals on `rg-rm-prod-eus`: `rm-operators` (`Virtual Machine Contributor`), `rm-auditors` (`Reader` + `Monitoring Reader`), `rm-cicd-deployer` (`Contributor`).
@@ -58,14 +58,11 @@ Release tag: **`v1.0.0`**
 
 ---
 
-## 4. Post-Deploy Operator Actions (User-Owned)
+## 4. Post-Deploy Status & Remaining Operator Actions
 
-1. **Set OpenAI API Key in Key Vault:**
-   ```bash
-   az keyvault secret set --vault-name kv-rm-prod-eus01 --name openai-api-key --value "sk-..."
-   for vm in vm-rm-prod-app-01 vm-rm-prod-app-02; do
-     az vm run-command invoke -g rg-rm-prod-eus -n "$vm" --command-id RunShellScript --scripts "systemctl restart resume-matcher-eval"
-   done
-   ```
+1. **Completed Live Configurations:**
+   - **`openai-api-key`** set in `kv-rm-prod-eus01` and verified with live `eval-service` (`HTTP 200`, `gpt-4.1` enrichment & keyword analysis) on both `vm-rm-prod-app-01` and `vm-rm-prod-app-02`.
+   - **`google-client-id` & `google-client-secret`** set in `kv-rm-prod-eus01`, migration `2026_12_07_000000_add_google_sub_to_users_table` applied to PostgreSQL, and `/auth/google/redirect` verified live over HTTPS.
+   - **Tailscale WireGuard VPN** (`--ssh`, `--advertise-routes=10.0.0.0/16,10.1.0.0/16`, `--accept-dns=false`) connected on both VMs (`vm-rm-prod-app-01`, `vm-rm-prod-app-02`) as an active private management path (`NET-3`, because Azure Bastion Developer SKU does not support peered VNets).
 2. **Verify Entra ID MFA (`SEC-4`)** on `kswansi2002@gmail.com` in Entra Security Defaults / Conditional Access.
 3. **Configure GitHub Actions OIDC (`AUT-2`/`AUT-3`, optional for automated future pushes):** Add federated credential on `rm-cicd-deployer` (`2b25f56d-c2e5-4807-8a1f-48404b9c8508`) and repository secrets (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `PG_ADMIN_PASSWORD`, `LARAVEL_APP_KEY`, `VM_SSH_PUBLIC_KEY`, `AZURE_DEPLOYER_OBJECT_ID`).
