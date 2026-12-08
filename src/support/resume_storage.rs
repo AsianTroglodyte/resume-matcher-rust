@@ -68,15 +68,26 @@ pub async fn store_uploaded_resume(file: &UploadedFile) -> laravel::Result<Strin
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "Resume exceeds maximum allowed size.").into());
     }
 
-    let ext = file
+    let client_ext = file
+        .client_extension()
+        .filter(|ext| !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric()));
+    let detected_ext = file
         .extension()
-        .or_else(|| file.client_extension())
-        .filter(|ext| !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric()))
-        .unwrap_or("bin");
-    let content_type = file
-        .content_type()
-        .or_else(|| file.client_content_type())
-        .unwrap_or("application/octet-stream");
+        .filter(|ext| !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric()));
+    let ext = match (detected_ext, client_ext) {
+        // DOCX files are ZIP archives at the magic-byte level; keep .docx so parsers don't treat them as generic archives.
+        (Some("zip"), Some(client)) if client.eq_ignore_ascii_case("docx") => client,
+        (Some(detected), _) => detected,
+        (None, Some(client)) => client,
+        (None, None) => "bin",
+    };
+    let content_type = if ext.eq_ignore_ascii_case("docx") {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    } else {
+        file.content_type()
+            .or_else(|| file.client_content_type())
+            .unwrap_or("application/octet-stream")
+    };
 
     let blob_path = format!("resumes/tmp/{}.{}", Uuid::new_v4(), ext);
     let token = fetch_storage_token(&cfg).await?;

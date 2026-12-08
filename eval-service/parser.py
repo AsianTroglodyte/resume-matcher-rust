@@ -1,8 +1,10 @@
 """Document parsing service using markitdown and LLM."""
 
+import io
 import logging
 import re
 import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -120,6 +122,13 @@ async def parse_document(content: bytes, filename: str) -> str:
     """
 
     suffix = Path(filename).suffix.lower()
+    if suffix == ".zip":
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                if "word/document.xml" in archive.namelist():
+                    suffix = ".docx"
+        except zipfile.BadZipFile:
+            pass
 
     # Write to temp file for markitdown
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
