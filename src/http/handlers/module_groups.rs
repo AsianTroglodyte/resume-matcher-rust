@@ -4,6 +4,7 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::{InvalidInput, invalid};
 use laravel::view::View;
 use serde::Serialize;
@@ -21,6 +22,7 @@ pub struct GroupRow {
     pub name: String,
     pub members_count: i64,
     pub assignments_count: i64,
+    pub created_at: Timestamp,
 }
 
 #[laravel::input]
@@ -101,6 +103,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, module: Module) -> 
             name: g.name,
             members_count: member_counts.get(&g.id).copied().unwrap_or(0),
             assignments_count: assignment_counts.get(&g.id).copied().unwrap_or(0),
+            created_at: g.created_at,
         })
         .collect();
 

@@ -4,6 +4,7 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use laravel::view::View;
 use serde::Serialize;
@@ -15,6 +16,8 @@ use crate::support::{CandidateUser, normalize_unique_emails, parse_email_list, r
 pub struct MemberRow {
     pub user: User,
     pub role_in_module: RoleInModule,
+    pub status: ModuleMembershipStatus,
+    pub joined_at: Timestamp,
 }
 
 #[laravel::input]
@@ -63,8 +66,10 @@ pub async fn index(Authenticated(user): Authenticated<User>, module: Module) -> 
     let members = if memberships.is_empty() {
         Vec::new()
     } else {
-        let role_by_user: HashMap<i64, RoleInModule> =
-            memberships.iter().map(|m| (m.user_id, m.role_in_module)).collect();
+        let membership_by_user: HashMap<i64, (RoleInModule, ModuleMembershipStatus, Timestamp)> = memberships
+            .iter()
+            .map(|m| (m.user_id, (m.role_in_module, m.status, m.joined_at)))
+            .collect();
         let user_ids: Vec<i64> = memberships.into_iter().map(|m| m.user_id).collect();
         User::query()
             .filter(User::id.is_in(user_ids))
@@ -74,10 +79,12 @@ pub async fn index(Authenticated(user): Authenticated<User>, module: Module) -> 
             .await?
             .into_iter()
             .map(|u| {
-                let role_in_module = role_by_user[&u.id];
+                let (role_in_module, status, joined_at) = membership_by_user[&u.id];
                 MemberRow {
                     user: u,
                     role_in_module,
+                    status,
+                    joined_at,
                 }
             })
             .collect()

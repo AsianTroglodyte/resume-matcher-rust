@@ -4,5 +4,5 @@
 {% block title %}Create Assignment{% endblock %}
 
 {% block content %}
-{{ assignment_form("POST", route('module_assignments::store', module), module, job_listings, groups) }}
+{{ assignment_form("POST", route('module_assignments::store', module), module, job_listings, groups, assignable_members=assignable_members) }}
 {% endblock %}

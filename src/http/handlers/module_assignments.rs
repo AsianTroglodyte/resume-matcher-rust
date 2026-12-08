@@ -145,7 +145,13 @@ pub async fn show(
         None => None,
     };
 
-    let existing_submission = assignment.submission_for(&user).await?;
+    let mut existing_submission = assignment.submission_for(&user).await?;
+    if let Some(ref mut sub) = existing_submission {
+        sub.load(Submission::evaluation).await?;
+    }
+    let is_past_due = assignment.is_past_due();
+    let requires_claim = assignment.requires_claim();
+    let uses_module_listings = assignment.uses_module_listings();
     let can_claim = user.can(AssignmentPolicy::claim, &assignment).await?;
     let can_see_all = user
         .can(AssignmentPolicy::see_all_assignment_details, &assignment)
@@ -172,6 +178,9 @@ pub async fn show(
             current_claim,
             current_claim_listing,
             existing_submission,
+            is_past_due,
+            requires_claim,
+            uses_module_listings,
             can_claim,
             can_see_all,
             submission_rows,

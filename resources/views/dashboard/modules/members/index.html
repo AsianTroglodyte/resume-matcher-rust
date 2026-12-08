@@ -2,7 +2,7 @@
 {% from "components.forms" import toast %}
 {% from "partials.user-picker" import user_picker %}
 
-{% block title %}Members · {{ module.name }}{% endblock %}
+{% block title %}{{ module.name }} — Participants{% endblock %}
 
 {% block content %}
 {% set can_manage = true %}
@@ -10,59 +10,117 @@
     {% include "partials.module-header" %}
     {{ toast(session("membership_message"), session("membership_type")|default("info")) }}
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h3 class="text-lg font-semibold">Members</h3>
-            <p class="text-sm text-base-content/70">Manage instructors and students in this module.</p>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" onclick="add_members_modal.showModal()">
-            Add Members
-        </button>
-    </div>
+    <div class="space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-sm text-base-content/70">Members enrolled in this module.</p>
+                <label class="form-control w-full max-w-md">
+                    <span class="label-text mb-1 text-sm font-medium">Search members</span>
+                    <input
+                        type="search"
+                        name="member_query"
+                        placeholder="Filter by name or email…"
+                        class="input input-bordered input-sm w-full"
+                        autocomplete="off"
+                        data-member-filter="members-table"
+                    />
+                </label>
+            </div>
 
-    <div class="overflow-x-auto rounded-box border border-base-300">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for member in members %}
-                <tr>
-                    <td>
-                        <a href="{{ route('users::show', member.user) }}" class="link">
-                            {{ member.user.first_name }} {{ member.user.last_name }}
-                        </a>
-                    </td>
-                    <td>{{ member.user.email }}</td>
-                    <td>{{ member.role_in_module|capitalize }}</td>
-                    <td class="text-right">
-                        <form method="POST" action="{{ route('module_members::destroy', module) }}">
-                            {{ csrf_field() }}
-                            <input type="hidden" name="_method" value="DELETE">
-                            <input type="hidden" name="user_id" value="{{ member.user.id }}">
-                            <button type="submit" class="btn btn-outline btn-xs btn-error">Remove</button>
-                        </form>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="4" class="text-center text-base-content/70">No active members yet.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            <button type="button" class="btn btn-primary btn-sm shrink-0" onclick="add_members_modal.showModal()">
+                Add Members
+            </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-box border border-base-300">
+            <table id="members-table" class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Module role</th>
+                        <th>Status</th>
+                        <th>Joined</th>
+                        <th class="w-12"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                    <tr data-member-search="{{ (member.user.first_name ~ ' ' ~ member.user.last_name ~ ' ' ~ member.user.email)|lower }}">
+                        <td>
+                            <a href="{{ route('users::show', member.user) }}" class="link">
+                                {{ member.user.first_name }} {{ member.user.last_name }}
+                            </a>
+                        </td>
+                        <td>{{ member.user.email }}</td>
+                        <td>{{ member.role_in_module|capitalize }}</td>
+                        <td>{{ member.status|capitalize }}</td>
+                        <td>{{ member.joined_at|date("%b %-d, %Y") }}</td>
+                        <td>
+                            <button
+                                type="button"
+                                class="btn btn-outline btn-xs btn-error"
+                                onclick="delete_member_{{ member.user.id }}.showModal()"
+                                aria-label="Remove {{ member.user.first_name }} {{ member.user.last_name }}"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+
+                            <dialog id="delete_member_{{ member.user.id }}" class="modal">
+                                <div class="modal-box w-[92vw] max-w-lg">
+                                    <form method="POST" action="{{ route('module_members::destroy', module) }}">
+                                        {{ csrf_field() }}
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <input type="hidden" name="user_id" value="{{ member.user.id }}">
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-circle btn-outline absolute right-2 top-2"
+                                            onclick="delete_member_{{ member.user.id }}.close()"
+                                            aria-label="Close"
+                                        >
+                                            ×
+                                        </button>
+
+                                        <header class="space-y-1 pr-10">
+                                            <h3 class="text-xl font-bold text-primary">Remove member</h3>
+                                        </header>
+                                        <p class="mt-3 text-sm">
+                                            Are you sure you want to remove {{ member.user.first_name }} {{ member.user.last_name }} from the module?
+                                        </p>
+
+                                        <fieldset class="mt-4 flex flex-row justify-end gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline" onclick="delete_member_{{ member.user.id }}.close()">
+                                                Cancel
+                                            </button>
+                                            <button type="submit" class="btn btn-sm btn-error">
+                                                Remove member
+                                            </button>
+                                        </fieldset>
+                                    </form>
+                                </div>
+                                <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+                            </dialog>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-base-content/70">No members in this module yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <dialog id="add_members_modal" class="modal">
         <div class="modal-box w-[92vw] max-w-2xl space-y-4">
-            <button type="button" class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" onclick="add_members_modal.close()">×</button>
-            <h3 class="text-xl font-bold text-primary">Add users to {{ module.name }}</h3>
-            <p class="text-sm text-base-content/70">Search by name or email, or import an email list.</p>
+            <button type="button" class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" onclick="add_members_modal.close()" aria-label="Close">×</button>
+            <header class="space-y-1 pr-10">
+                <h3 class="text-xl font-bold text-primary">Add users to {{ module.name }}</h3>
+                <p class="text-sm text-base-content/70">Search by name or email, or import an email list.</p>
+            </header>
 
             <form method="POST" action="{{ route('module_members::bulk_store', module) }}" enctype="multipart/form-data" class="space-y-4">
                 {{ csrf_field() }}

@@ -1,6 +1,6 @@
 {% extends "layouts.dashboard" %}
 
-{% block title %}Settings · {{ module.name }}{% endblock %}
+{% block title %}{{ module.name }} — Settings{% endblock %}
 
 {% block content %}
 {% set can_manage = true %}
@@ -9,13 +9,13 @@
 <section class="space-y-6">
     {% include "partials.module-header" %}
 
-    <article class="rounded-box border border-base-300 bg-base-100 p-6">
-        <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
-            <h3 class="text-lg font-semibold">Module settings</h3>
-            <p class="text-sm text-base-content/70">Update the module name or status.</p>
+    <article class="rounded-box border border-base-300 bg-base-100 p-4">
+        <header class="mb-4 space-y-1">
+            <h3 class="text-lg font-semibold">Module Settings</h3>
+            <p class="text-sm text-base-content/70">Basic module details and ownership information.</p>
         </header>
 
-        <form method="POST" action="{{ route('module_settings::update', module) }}" class="flex max-w-xl flex-col gap-5">
+        <form method="POST" action="{{ route('module_settings::update', module) }}" class="flex flex-col space-y-5">
             {{ csrf_field() }}
             <input type="hidden" name="_method" value="PATCH">
 
@@ -35,23 +35,29 @@
                 </select>
             </label>
 
-            <section class="rounded-box border border-base-300 bg-base-200/40 p-4 text-sm space-y-2">
-                <div>
-                    <p class="text-base-content/70">Created by</p>
-                    <div class="font-medium">{{ module.creator.first_name }} {{ module.creator.last_name }}</div>
-                    <div class="text-base-content/70">{{ module.creator.email }}</div>
-                </div>
-                <div>
-                    <p class="text-base-content/70">Created</p>
-                    <p class="font-medium">{{ module.created_at|date("%b %-d, %Y %-I:%M %p") }}</p>
-                </div>
-                <div>
-                    <p class="text-base-content/70">Last updated</p>
-                    <p class="font-medium">{{ module.updated_at|date("%b %-d, %Y %-I:%M %p") }}</p>
+            <section class="rounded-box border border-base-300 p-4 text-sm">
+                <h4 class="font-medium">Module details</h4>
+
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <p class="text-base-content/70">Created by</p>
+                        <div class="font-medium">{{ module.creator.first_name }} {{ module.creator.last_name }}</div>
+                        <div class="text-base-content/70">{{ module.creator.email }}</div>
+                    </div>
+
+                    <div>
+                        <p class="text-base-content/70">Created</p>
+                        <p class="font-medium">{{ module.created_at|date("%b %-d, %Y %-I:%M %p") }}</p>
+                    </div>
+
+                    <div>
+                        <p class="text-base-content/70">Last updated</p>
+                        <p class="font-medium">{{ module.updated_at|date("%b %-d, %Y %-I:%M %p") }}</p>
+                    </div>
                 </div>
             </section>
 
-            <div class="flex justify-end border-t border-base-300 pt-4">
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-base-300 pt-4">
                 <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>
@@ -63,24 +69,38 @@
                     <h4 class="font-medium text-error">Danger zone</h4>
                     <p class="text-sm text-base-content/70">Deleting this module removes it from the dashboard and cannot be undone.</p>
                 </div>
-                <button type="button" class="btn btn-error btn-outline btn-sm" onclick="delete_module_{{ module.id }}.showModal()">
+                <button type="button" class="btn btn-error btn-outline btn-sm shrink-0" onclick="delete_module_{{ module.id }}.showModal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
                     Delete module
                 </button>
             </div>
 
             <dialog id="delete_module_{{ module.id }}" class="modal">
-                <div class="modal-box w-[92vw] max-w-lg">
+                <div class="modal-box w-[92vw] max-w-3xl">
                     <form method="POST" action="{{ route('modules::destroy', module) }}">
                         {{ csrf_field() }}
                         <input type="hidden" name="_method" value="DELETE">
-                        <h3 class="text-2xl font-bold text-primary">Delete</h3>
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-circle btn-outline absolute right-2 top-2"
+                            onclick="delete_module_{{ module.id }}.close()"
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
+                        <header class="space-y-1">
+                            <h3 class="text-2xl font-bold text-primary">Delete</h3>
+                        </header>
                         <p class="mt-3 text-sm">
                             This action will irreversibly delete all data in the module <b>{{ module.name }}</b>.
+                            Have you considered changing the <i>Status</i> to <i>Archived</i> yet?
                         </p>
-                        <div class="modal-action">
-                            <button type="button" class="btn btn-outline" onclick="delete_module_{{ module.id }}.close()">Cancel</button>
-                            <button type="submit" class="btn btn-error">Delete module</button>
-                        </div>
+                        <fieldset class="mt-4 flex flex-row gap-4">
+                            <button type="button" class="btn btn-sm btn-outline" onclick="delete_module_{{ module.id }}.close()">Cancel</button>
+                            <button type="submit" class="btn btn-sm btn-error">Delete module</button>
+                        </fieldset>
                     </form>
                 </div>
                 <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>

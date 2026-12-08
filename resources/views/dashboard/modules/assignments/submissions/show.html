@@ -1,9 +1,12 @@
 {% extends "layouts.dashboard" %}
 {% from "partials.evaluation-details" import render_evaluation %}
 
-{% block title %}Submission · {{ assignment.title }}{% endblock %}
+{% block title %}Submission · {{ assignment.title if can_retry else (submission.user.first_name ~ ' ' ~ submission.user.last_name) }}{% endblock %}
 
 {% block content %}
+{% set eval_status = submission.evaluation.status if submission.evaluation else "incomplete" %}
+{% set status_badge = "badge-success" if eval_status == "completed" else ("badge-error" if eval_status == "failed" else "badge-ghost") %}
+
 <section class="space-y-6">
     <header class="space-y-1">
         <a href="{{ route('module_assignments::show', module, assignment) }}" class="link link-primary text-sm">
@@ -11,13 +14,43 @@
         </a>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <h2 class="text-2xl font-semibold">Submission by {{ submission.user.first_name }} {{ submission.user.last_name }}</h2>
-                <p class="mt-1 text-sm text-base-content/70">
-                    {{ submission.user.email }} · Submitted {{ submission.created_at|date("%b %-d, %Y %-I:%M %p") }}
-                </p>
+                {% if can_retry %}
+                    <h2 class="text-2xl font-semibold">Your submission</h2>
+                    <p class="mt-1 text-sm text-base-content/70">{{ assignment.title }} · {{ module.name }}</p>
+                {% else %}
+                    <h2 class="text-2xl font-semibold">{{ submission.user.first_name }} {{ submission.user.last_name }}</h2>
+                    <p class="mt-1 text-sm text-base-content/70">{{ submission.user.email }} · {{ module.name }}</p>
+                {% endif %}
             </div>
+            <span class="badge badge-lg {{ status_badge }} shrink-0">
+                {{ eval_status|capitalize }}
+            </span>
         </div>
     </header>
+
+    <article class="rounded-box border border-base-300 bg-base-100 p-6">
+        <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+            <h3 class="text-lg font-semibold">Submission</h3>
+            <p class="text-sm text-base-content/70">Turn-in record and policy snapshot.</p>
+        </header>
+
+        <dl class="grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+                <dt class="text-base-content/60">Submitted on</dt>
+                <dd class="mt-1 font-medium">{{ submission.created_at|date("%b %-d, %Y %-I:%M %p") }}</dd>
+            </div>
+            <div>
+                <dt class="text-base-content/60">Assignment version</dt>
+                <dd class="mt-1 font-medium">{{ submission.assignment_version }}</dd>
+            </div>
+            <div>
+                <dt class="text-base-content/60">Due date (snapshot)</dt>
+                <dd class="mt-1 font-medium">
+                    {{ submission.due_date_snapshot|date("%b %-d, %Y %-I:%M %p") if submission.due_date_snapshot else '—' }}
+                </dd>
+            </div>
+        </dl>
+    </article>
 
     {{ render_evaluation(
         submission.evaluation,

@@ -211,3 +211,21 @@ document.querySelectorAll('[data-user-picker]').forEach((root) => {
         renderSelected();
     });
 });
+
+// Client-side member table filter
+document.querySelectorAll('[data-member-filter]').forEach((input) => {
+    const tableId = input.dataset.memberFilter;
+    const scope = tableId ? document.getElementById(tableId) : input.closest('section');
+    if (!scope) return;
+
+    const filterRows = () => {
+        const needle = input.value.trim().toLowerCase();
+        scope.querySelectorAll('tr[data-member-search]').forEach((row) => {
+            const haystack = row.dataset.memberSearch || '';
+            row.classList.toggle('hidden', needle !== '' && !haystack.includes(needle));
+        });
+    };
+
+    input.addEventListener('input', filterRows);
+    filterRows();
+});

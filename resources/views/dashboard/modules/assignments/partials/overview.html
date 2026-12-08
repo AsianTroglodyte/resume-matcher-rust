@@ -1,153 +1,272 @@
-<section class="space-y-6">
-    {% if assignment.description %}
-    <article class="rounded-box border border-base-300 bg-base-100 p-6">
-        <h3 class="text-lg font-semibold">Instructions</h3>
-        <p class="mt-2 whitespace-pre-wrap text-sm text-base-content/80">{{ assignment.description }}</p>
-    </article>
-    {% endif %}
+<article class="rounded-box border border-base-300 bg-base-100 p-6">
+    <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+        <h3 class="text-lg font-semibold">Details</h3>
+    </header>
 
-    <article class="rounded-box border border-base-300 bg-base-100 p-6 space-y-2">
-        <h3 class="text-lg font-semibold">Assignment details</h3>
-        <p class="text-sm">
-            <span class="font-medium text-base-content/70">Assigned to:</span>
-            {% if assignment.assignee_scope == "everyone" %}
-                Everyone in this module
-            {% elif assignment.assignee_scope == "group" %}
-                {{ assignment.group.name if assignment.group else 'Group' }}
-            {% else %}
-                {% for assignee in assignees %}
-                    {{ assignee.first_name }} {{ assignee.last_name }}{% if not loop.last %}, {% endif %}
-                {% else %}
-                    Selected students (none)
-                {% endfor %}
-            {% endif %}
-        </p>
-        <p class="text-sm">
-            <span class="font-medium text-base-content/70">Job listing source:</span>
-            {{ assignment.job_listing_source|capitalize }}
-        </p>
-    </article>
+    <dl class="space-y-6 text-sm">
+        <div>
+            <dt class="font-medium">Description</dt>
+            <dd class="mt-1 whitespace-pre-wrap text-base-content/80">
+                {{ assignment.description if assignment.description else '—' }}
+            </dd>
+        </div>
 
-    {% if assignment.job_listing_source != "external" %}
-    <article class="rounded-box border border-base-300 bg-base-100 p-6 space-y-4">
-        <h3 class="text-lg font-semibold">
-            {% if can_claim %}Job listings{% else %}Available job listings{% endif %}
-        </h3>
-
-        {% if can_claim and current_claim_listing %}
-        <div class="rounded-box border border-primary/30 bg-primary/5 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <p class="text-xs uppercase tracking-wide text-primary font-semibold">Your claim</p>
-                <p class="font-medium">{{ current_claim_listing.name }}</p>
-                <p class="text-xs text-base-content/70">Your resume will be evaluated against your claimed listing.</p>
+                <dt class="font-medium {{ 'text-error' if assignment.due_date and is_past_due else '' }}">
+                    {{ "Due date passed" if assignment.due_date and is_past_due else "Due date" }}
+                </dt>
+                <dd class="mt-1">
+                    {{ assignment.due_date|date("%b %-d, %Y %-I:%M %p") if assignment.due_date else 'No due date' }}
+                </dd>
             </div>
-            <div class="flex gap-2">
-                <button type="button" class="btn btn-outline btn-xs" onclick="listing_details_{{ current_claim_listing.id }}.showModal()">
-                    View details
-                </button>
-                <form method="POST" action="{{ route('job_listing_claims::destroy', module, assignment) }}">
-                    {{ csrf_field() }}
-                    <input type="hidden" name="_method" value="DELETE">
-                    <button type="submit" class="btn btn-outline btn-xs btn-error">Release claim</button>
-                </form>
+            <div>
+                <dt class="font-medium">Job listing source</dt>
+                <dd class="mt-1">{{ assignment.job_listing_source|capitalize }}</dd>
             </div>
         </div>
+    </dl>
+
+    {% if existing_submission is none and not is_past_due %}
+    <form
+        class="mt-6 flex flex-col gap-4 border-t border-base-300 pt-6"
+        method="POST"
+        enctype="multipart/form-data"
+        action="{{ route('submissions::store', module, assignment) }}"
+    >
+        {{ csrf_field() }}
+
+        <div class="form-control w-full">
+            <label class="label-text mb-1 w-fit font-medium" for="resume_file">Resume file</label>
+            <input
+                id="resume_file"
+                name="resume_file"
+                type="file"
+                class="file-input file-input-bordered w-full"
+                accept=".pdf,.doc,.docx,.txt"
+                required
+            />
+            <span class="label-text-alt mt-1 text-base-content/60">Accepted formats: PDF, DOC, DOCX, TXT</span>
+            {% if error("resume_file") %}
+                <span class="label-text-alt mt-1 text-error">{{ error("resume_file") }}</span>
+            {% endif %}
+        </div>
+
+        {% if current_claim_listing and uses_module_listings %}
+            <p class="rounded-box border border-primary/30 bg-primary/5 p-3 text-sm">
+                Your resume will be evaluated against your claimed listing:
+                <span class="font-medium">{{ current_claim_listing.name }}</span>.
+            </p>
+        {% elif requires_claim %}
+            <p class="rounded-box border border-warning/30 bg-warning/5 p-3 text-sm">
+                Claim a job listing below before submitting.
+            </p>
+        {% else %}
+            <div class="form-control w-full">
+                <label class="label-text mb-1 font-medium" for="job_description">
+                    Job description <span class="font-normal text-base-content/50">(optional)</span>
+                </label>
+                <textarea
+                    id="job_description"
+                    name="job_description"
+                    class="textarea textarea-bordered min-h-28 max-h-60 w-full text-sm"
+                    placeholder="Paste a role description for targeted feedback and keyword analysis."
+                >{{ old("job_description", "") }}</textarea>
+                <span class="label-text-alt mt-1 text-base-content/60">
+                    Leave blank for a general quality evaluation without keyword analysis.
+                </span>
+            </div>
         {% endif %}
+
+        {% if error("submission") %}
+            <span class="label-text-alt text-error">{{ error("submission") }}</span>
+        {% endif %}
+
+        <div class="flex flex-wrap justify-end gap-2">
+            <button type="submit" class="btn btn-primary" {% if requires_claim and not current_claim_listing %}disabled{% endif %}>
+                Submit resume
+            </button>
+        </div>
+    </form>
+    {% elif existing_submission is not none %}
+    {% set sub_eval = existing_submission.evaluation %}
+    {% set sub_kw_match = sub_eval.evaluation_data.keyword_match if sub_eval and sub_eval.evaluation_data and sub_eval.evaluation_data.keyword_match is defined else none %}
+    <section class="mt-6 border-t border-base-300 pt-6" aria-labelledby="submission-heading">
+        <div class="rounded-box border border-success/30 bg-success/5 p-5 sm:p-6">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div class="flex items-start gap-3">
+                    <div class="grid size-10 shrink-0 place-items-center rounded-full bg-success/15 text-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.478-9.817a.75.75 0 0 1 1.052-.143Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="submission-heading" class="font-semibold">Submission received</h3>
+                        <p class="mt-1 text-sm text-base-content/70">Your resume has been submitted for this assignment.</p>
+                    </div>
+                </div>
+                <span class="badge badge-success shrink-0">Submitted</span>
+            </div>
+
+            <dl class="mt-5 grid gap-4 border-t border-success/20 pt-4 text-sm sm:grid-cols-2">
+                <div>
+                    <dt class="text-base-content/60">Submitted on</dt>
+                    <dd class="mt-1 font-medium">{{ existing_submission.created_at|date("%b %-d, %Y %-I:%M %p") }}</dd>
+                </div>
+                <div>
+                    <dt class="text-base-content/60">Evaluation</dt>
+                    <dd class="mt-1 font-medium">
+                        {{ sub_eval.status|capitalize if sub_eval else "Incomplete" }}
+                        {% if sub_kw_match is not none %}
+                            · {{ sub_kw_match|round(0)|int }}% keyword match
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+            <a href="{{ route('submissions::show', module, assignment, existing_submission) }}" class="btn btn-primary btn-sm">
+                View submission
+            </a>
+            <form method="POST" action="{{ route('submissions::destroy', module, assignment) }}" onsubmit="return confirm('Remove your submission for this assignment?')">
+                {{ csrf_field() }}
+                <input type="hidden" name="_method" value="DELETE">
+                <button type="submit" class="btn btn-outline btn-error btn-sm">Remove submission</button>
+            </form>
+        </div>
+    </section>
+    {% elif existing_submission is none and is_past_due %}
+    <section class="mt-6 border-t border-base-300 pt-6" aria-labelledby="past-due-heading">
+        <div class="rounded-box border border-error/30 bg-error/5 p-5 sm:p-6">
+            <div class="flex items-start gap-3">
+                <div class="grid size-10 shrink-0 place-items-center rounded-full bg-error/15 text-error">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="past-due-heading" class="font-semibold">Submissions closed</h3>
+                    <p class="mt-1 text-sm text-base-content/70">
+                        The due date for this assignment was {{ assignment.due_date|date("%b %-d, %Y %-I:%M %p") }}.
+                        New submissions are no longer accepted.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+</article>
+
+{% if uses_module_listings %}
+<details class="collapse collapse-arrow rounded-box border border-base-300 bg-base-100" open>
+    <summary class="collapse-title text-lg font-semibold">Job listings</summary>
+    <div class="collapse-content space-y-3">
+        <p class="text-sm text-base-content/70">
+            {% if requires_claim %}
+                Claim one listing to submit against. Slots are first come, first served, and you can switch while another listing has room.
+            {% else %}
+                Claim a listing to submit against it, or paste an external job description when you submit.
+            {% endif %}
+        </p>
 
         {% if error("job_listing_id") %}
-            <div class="alert alert-error text-sm">{{ error("job_listing_id") }}</div>
+            <div role="alert" class="alert alert-error text-sm">{{ error("job_listing_id") }}</div>
         {% endif %}
 
-        <div class="space-y-3">
-            {% for listing in claimable_job_listings %}
-            <div class="flex flex-col gap-2 rounded-box border border-base-300 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h4 class="font-medium">{{ listing.name }}</h4>
-                    {% if listing.capacity is not none %}
-                        <p class="text-xs text-base-content/70">{{ listing.claims_count }} / {{ listing.capacity }} slots taken</p>
-                    {% endif %}
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" class="btn btn-ghost btn-xs" onclick="listing_details_{{ listing.id }}.showModal()">
-                        Details
-                    </button>
-                    {% if can_claim %}
-                        {% if current_claim and current_claim.job_listing_id == listing.id %}
-                            <span class="badge badge-primary badge-sm">Claimed</span>
-                        {% else %}
-                            <form method="POST" action="{{ route('job_listing_claims::update', module, assignment) }}">
-                                {{ csrf_field() }}
-                                <input type="hidden" name="_method" value="PUT">
-                                <input type="hidden" name="job_listing_id" value="{{ listing.id }}">
-                                <button type="submit" class="btn btn-primary btn-xs">
-                                    {{ "Switch to this" if current_claim else "Claim" }}
-                                </button>
-                            </form>
+        {% for listing in claimable_job_listings %}
+        {% set is_current_claim = current_claim and current_claim.job_listing_id == listing.id %}
+        {% set is_full = listing.capacity is not none and listing.claims_count >= listing.capacity %}
+        <div class="rounded-box border p-4 {{ 'border-primary bg-primary/5' if is_current_claim else 'border-base-300' }}">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <button type="button" class="min-w-0 flex-1 cursor-pointer text-left" onclick="listing_details_{{ listing.id }}.showModal()">
+                    <h4 class="flex flex-wrap items-center gap-2 font-medium hover:underline">
+                        {{ listing.name }}
+                        {% if is_current_claim %}
+                            <span class="badge badge-primary badge-sm">Your claim</span>
                         {% endif %}
+                    </h4>
+                    <p class="mt-1 text-xs text-base-content/60">
+                        {% if listing.capacity is none %}
+                            {{ listing.claims_count }} claimed · no limit
+                        {% else %}
+                            {{ listing.claims_count }} / {{ listing.capacity }} slots taken
+                        {% endif %}
+                    </p>
+                </button>
+
+                {% if can_claim %}
+                    {% if is_current_claim %}
+                        <form method="POST" action="{{ route('job_listing_claims::destroy', module, assignment) }}">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="btn btn-outline btn-sm">Release</button>
+                        </form>
+                    {% elif is_full %}
+                        <span class="badge badge-ghost shrink-0">Full</span>
+                    {% else %}
+                        <form method="POST" action="{{ route('job_listing_claims::update', module, assignment) }}">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="PUT">
+                            <input type="hidden" name="job_listing_id" value="{{ listing.id }}">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                {{ "Switch to this" if current_claim else "Claim" }}
+                            </button>
+                        </form>
                     {% endif %}
-                </div>
+                {% endif %}
             </div>
 
             <dialog id="listing_details_{{ listing.id }}" class="modal">
-                <div class="modal-box max-w-2xl">
-                    <button type="button" class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" onclick="listing_details_{{ listing.id }}.close()">×</button>
-                    <h3 class="text-xl font-bold">{{ listing.name }}</h3>
-                    <pre class="mt-4 max-h-96 overflow-auto whitespace-pre-wrap text-sm">{{ listing.description }}</pre>
+                <div class="modal-box max-w-lg">
+                    <form method="dialog">
+                        <button class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" aria-label="Close">×</button>
+                    </form>
+                    <h4 class="pr-10 text-lg font-semibold">{{ listing.name }}</h4>
+                    <p class="mt-2 whitespace-pre-line text-sm text-base-content/80">{{ listing.description }}</p>
                 </div>
                 <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
             </dialog>
-            {% else %}
-                <p class="text-sm text-base-content/60">No job listings attached to this assignment.</p>
-            {% endfor %}
         </div>
-    </article>
-    {% endif %}
-
-    <article class="rounded-box border border-base-300 bg-base-100 p-6 space-y-4">
-        <header class="border-b border-base-300 pb-3">
-            <h3 class="text-lg font-semibold">Your submission</h3>
-        </header>
-
-        {% if existing_submission %}
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-base-content/80">
-                    Submitted on {{ existing_submission.created_at|date("%b %-d, %Y %-I:%M %p") }}
-                </p>
-                <div class="flex gap-2">
-                    <a href="{{ route('submissions::show', module, assignment, existing_submission) }}" class="btn btn-primary btn-sm">
-                        View submission
-                    </a>
-                    <form method="POST" action="{{ route('submissions::destroy', module, assignment) }}">
-                        {{ csrf_field() }}
-                        <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit" class="btn btn-outline btn-error btn-sm">Remove submission</button>
-                    </form>
-                </div>
-            </div>
         {% else %}
-            <form method="POST" action="{{ route('submissions::store', module, assignment) }}" enctype="multipart/form-data" class="space-y-4">
-                {{ csrf_field() }}
-                {% if error("submission") %}
-                    <div class="alert alert-error text-sm">{{ error("submission") }}</div>
+            <p class="text-sm text-base-content/70">No job listings are available for this assignment.</p>
+        {% endfor %}
+    </div>
+</details>
+{% endif %}
+
+{% if can_see_all %}
+<article class="rounded-box border border-base-300 bg-base-100 p-6">
+    <header class="mb-4 space-y-1 border-b border-base-300 pb-4">
+        <h3 class="text-lg font-semibold">Assignment configuration</h3>
+        <p class="text-sm text-base-content/70">Visible to instructors and admins only.</p>
+    </header>
+
+    <dl class="space-y-4 text-sm">
+        <div>
+            <dt class="font-medium">Assignee scope</dt>
+            <dd class="mt-1">
+                {{ assignment.assignee_scope|capitalize }}
+                {% if assignment.group %}
+                    — <a href="{{ route('module_groups::show', module, assignment.group) }}" class="link link-primary">{{ assignment.group.name }}</a>
                 {% endif %}
+            </dd>
+        </div>
+    </dl>
 
-                <label class="form-control w-full">
-                    <span class="label-text mb-1 font-medium">Resume file (PDF, DOC, DOCX, TXT)</span>
-                    <input type="file" name="resume_file" class="file-input file-input-bordered w-full" accept=".pdf,.doc,.docx,.txt" required />
-                    {% if error("resume_file") %}
-                        <span class="label-text-alt mt-1 text-error">{{ error("resume_file") }}</span>
-                    {% endif %}
-                </label>
-
-                {% if assignment.job_listing_source != "module" %}
-                <label class="form-control w-full">
-                    <span class="label-text mb-1 font-medium">Job description {{ "(optional if listing claimed)" if assignment.job_listing_source == "both" else "" }}</span>
-                    <textarea name="job_description" rows="4" class="textarea textarea-bordered w-full">{{ old("job_description", "") }}</textarea>
-                </label>
-                {% endif %}
-
-                <button type="submit" class="btn btn-primary">Submit resume</button>
-            </form>
-        {% endif %}
-    </article>
-</section>
+    {% if assignment.assignee_scope == "selected" %}
+    <details class="collapse collapse-arrow mt-4 rounded-box border border-base-300">
+        <summary class="collapse-title text-sm font-medium">Assignees</summary>
+        <div class="collapse-content">
+            <ul class="space-y-1 text-sm">
+                {% for assignee in assignees %}
+                    <li>{{ assignee.first_name }} {{ assignee.last_name }} — {{ assignee.email }}</li>
+                {% else %}
+                    <li class="text-base-content/70">No one in the module was selected.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </details>
+    {% endif %}
+</article>
+{% endif %}

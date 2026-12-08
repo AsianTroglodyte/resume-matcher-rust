@@ -6,6 +6,26 @@
 <header class="border-b border-base-300 bg-base-100">
     <div class="navbar mx-auto max-w-6xl px-2 md:px-4">
         <div class="navbar-start">
+            <div class="dropdown">
+                <div tabindex="0" role="button" class="btn btn-ghost lg:hidden" aria-label="Open navigation menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content bg-base-100 rounded-box z-50 mt-3 w-52 border border-base-300 p-2 shadow">
+                    <li>
+                        <a href="{{ route('workspaces::index') }}" class="{{ 'active' if on_workspaces else '' }}">Workspaces</a>
+                    </li>
+                    <li>
+                        <a href="{{ route('modules::index') }}" class="{{ 'active' if on_modules else '' }}">Modules</a>
+                    </li>
+                    {% if is_admin %}
+                    <li>
+                        <a href="{{ route('admin_users::index') }}" class="{{ 'active' if on_admin else '' }}">Admin</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
             <a href="{{ route('workspaces::index') }}" class="btn btn-ghost text-lg font-bold text-primary">
                 Resume Matcher
             </a>
@@ -14,18 +34,30 @@
         <div class="navbar-center hidden lg:flex">
             <ul class="menu menu-horizontal px-1">
                 <li>
-                    <a href="{{ route('workspaces::index') }}" class="font-medium {{ 'active' if on_workspaces else '' }}">
+                    <a
+                        href="{{ route('workspaces::index') }}"
+                        class="font-medium {{ 'active' if on_workspaces else '' }}"
+                        aria-current="{{ 'page' if on_workspaces else 'false' }}"
+                    >
                         Workspaces
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('modules::index') }}" class="font-medium {{ 'active' if on_modules else '' }}">
+                    <a
+                        href="{{ route('modules::index') }}"
+                        class="font-medium {{ 'active' if on_modules else '' }}"
+                        aria-current="{{ 'page' if on_modules else 'false' }}"
+                    >
                         Modules
                     </a>
                 </li>
                 {% if is_admin %}
                 <li>
-                    <a href="{{ route('admin_users::index') }}" class="font-medium {{ 'active' if on_admin else '' }}">
+                    <a
+                        href="{{ route('admin_users::index') }}"
+                        class="font-medium {{ 'active' if on_admin else '' }}"
+                        aria-current="{{ 'page' if on_admin else 'false' }}"
+                    >
                         Admin
                     </a>
                 </li>
