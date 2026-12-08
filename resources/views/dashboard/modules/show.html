@@ -117,7 +117,7 @@
 
                     {% if can_manage %}
                     <dialog id="description_modal_{{ listing.id }}" class="modal">
-                        <div class="modal-box w-[92vw] max-w-3xl">
+                        <div class="modal-box w-[92vw] max-w-3xl max-h-[85vh] overflow-y-auto">
                             <form method="POST" action="{{ route('module_job_listings::update', module, listing) }}">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" value="PATCH">
@@ -206,12 +206,12 @@
                     </dialog>
                     {% else %}
                     <dialog id="description_modal_{{ listing.id }}" class="modal">
-                        <div class="modal-box max-w-lg">
+                        <div class="modal-box max-w-lg max-h-[85vh] flex flex-col">
                             <form method="dialog">
                                 <button class="btn btn-sm btn-circle btn-outline absolute right-2 top-2" aria-label="Close">×</button>
                             </form>
-                            <h4 class="pr-10 text-lg font-semibold">{{ listing.name }}</h4>
-                            <p class="mt-2 whitespace-pre-line text-sm text-base-content/80">{{ listing.description }}</p>
+                            <h4 class="pr-10 text-lg font-semibold shrink-0">{{ listing.name }}</h4>
+                            <p class="mt-2 min-h-0 flex-1 overflow-y-auto whitespace-pre-line text-sm text-base-content/80">{{ listing.description }}</p>
                         </div>
                         <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
                     </dialog>
@@ -226,7 +226,7 @@
 
     {% if can_manage %}
     <dialog id="new_listing_modal" class="modal">
-        <div class="modal-box w-[92vw] max-w-3xl">
+        <div class="modal-box w-[92vw] max-w-3xl max-h-[85vh] overflow-y-auto">
             <form method="POST" action="{{ route('module_job_listings::store', module) }}">
                 {{ csrf_field() }}
                 <button
